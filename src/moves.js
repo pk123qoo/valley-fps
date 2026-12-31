@@ -10,7 +10,7 @@ export function blend(a, b, t) {
 }
 
 export class Moves {
-  static async load() { const r = await fetch('assets/moves.json'); if (!r.ok) throw new Error('moves.json: ' + r.status); return new Moves(await r.json()); }
+  static async load() { const r = await fetch('assets/moves.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('moves.json: ' + r.status); return new Moves(await r.json()); }      // no-cache: ask whether it changed; an old copy does not fit a new program
   constructor(clips) { this.clips = clips; }
   /** Length of a cycle over the ground, in lengths of a leg. */
   stride(name) { return this.clips[name].stride; }
