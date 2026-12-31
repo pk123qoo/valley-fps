@@ -10,3 +10,8 @@ export const PHONE = media('(pointer: coarse)') && !media('(any-pointer: fine)')
 export const LOOKS = PHONE
   ? { ratio: [.5, .85, 1], beams: false, mirror: [.3, 2], fade: [22, 29], grass: 50, ground: 38, originals: [0, 0], people: [32, 42], car: 9, far: 75, stones: 80, shadow: 512, sharp: 1, some: .5, arms: 1 }
   : { ratio: [.6, 1, 1.25], beams: true, mirror: [.5, 1], fade: [46, 58], grass: 88, ground: 85, originals: [55, 62], people: [95, 110], car: 32, far: 240, stones: 260, shadow: 1024, sharp: 4, some: 1, arms: Infinity };
+
+/** Pictures that have a smaller copy in assets/small (tools/small.py). */
+const SMALL = new Set('arm c_grass c_impostors c_leaf c_leaf2 c_pine diff hero-color hero-normal hero-orm light_structures light_terrain m_asphalt m_bark m_brick m_cloth m_concrete m_metal m_noise m_plaster m_steel m_wood macro nor sky splat t_dirt t_forest t_grass t_rock'.split(' '));
+/** The address of a picture: on phones that of its smaller copy, a quarter of the download and of the memory or less. */
+export const picture = url => { const m = PHONE && /^(.*?assets\/)(?:vehicles\/)?([\w-]+)\.(?:webp|jpg)$/.exec(url); return m && SMALL.has(m[2]) ? `${m[1]}small/${m[2]}.webp` : url; };

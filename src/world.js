@@ -27,7 +27,7 @@ export async function loadWorld(renderer) {
   const tile = (n, o) => tex(n, { repeat: true, ...o });
   const get = async (u, kind) => { const r = await fetch(A + u); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r[kind](); };
 
-  const [map, heights, veg, structures, car, T] = await Promise.all([
+  const parked = Vehicles.fetch(gltf); parked.catch(() => {}); const [map, heights, veg, structures, car, T] = await Promise.all([
     get('map.json', 'json'), get('height.bin', 'arrayBuffer'), gltf.loadAsync(A + 'vegetation.glb'), gltf.loadAsync(A + 'structures.glb'), gltf.loadAsync(A + 'car.glb'),
     (async () => {
       const jobs = {
@@ -56,7 +56,7 @@ export async function loadWorld(renderer) {
   root.add(buildTerrain(field, mat(S.terrain, { uMacro: T.macro, uGrass: T.grass, uForest: T.forest, uRock: T.rock, uDirt: T.dirt }), updaters));
   root.add(buildRoad(map, mat(S.road, { uAsphalt: T.m_asphalt, uHalf: map.roadHalf }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
   root.add(buildStructures(structures.scene, map, T, mat));
-  const vehicles = await Vehicles.load(renderer, gltf, field, map, mat); root.add(vehicles.group);
+  const vehicles = new Vehicles(renderer, gltf, field, map, mat, ...await parked); root.add(vehicles.group);
   const people = new People(renderer, gltf, vehicles.ktx, field, map, mat); root.add(people.group);
   root.add(buildPlants(veg.scene, map, T, mat, updaters));
   const mirror = new Mirror(renderer, root, map, FADE, updaters), grass = buildGrass(map, T, mat), water = buildWater(map, mat(S.water, {}, { transparent: true, depthWrite: false })); Object.assign(water.material.uniforms, mirror.uniforms); root.add(grass, water);

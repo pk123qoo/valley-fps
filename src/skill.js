@@ -27,16 +27,22 @@ const FRAGMENT = `uniform vec3 uAt, uUp; uniform sampler2D uSheet; uniform vec2 
 /** The effects: size around the figure against its path in tools/slashfx; twin: the picture and its mirror image together, one for each side; plain: not mirrored; near: keep all of it near the figure; edge, smoke: instead of EDGE, SMOKE; colour, power: of the light. */
 export const EFFECTS = { skill: { size: .72 }, dash: { size: 1, twin: true }, water1: { size: .75, plain: true, near: true, edge: .12, smoke: 1, colour: '#5cdfe0', power: 4 }, water2: { size: .75, near: true, edge: .12, smoke: 1, colour: '#5cdfe0', power: 4 }, water3: { size: .75, plain: true, near: true, edge: .08, smoke: 1, colour: '#5cdfe0', power: 4 } };
 
+const sheet = (renderer, image) => { const map = new THREE.Texture(image); map.flipY = false; map.generateMipmaps = false; map.minFilter = THREE.LinearFilter; map.needsUpdate = true; renderer.initTexture(map); return map; };
+
+/** Phones start without these pictures: they come while the game already runs, first those for a camera behind the figure. */
+export async function catchUp(skills) { for (const i of [0, 1, 3, 2]) for (const s of skills) if (s.later) { try { await s.later(i); } catch (e) { console.warn('skill picture', e); } await new Promise(r => setTimeout(r, 60)); } }
+
 export class Skill {
   static async load(renderer, scene, name) {
     const loader = new THREE.ImageBitmapLoader().setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' });      // the browser must not touch the colours of parts that shine without covering
-    const [info, ...images] = await Promise.all([fetch(`assets/${name}.json`).then(r => r.json()), ...[0, 1, 2, 3].map(i => !PHONE ? loader.loadAsync(`assets/${name}${i}.png`) : /^water/.test(name) ? loader.loadAsync(`assets/${name}${i}-small.webp`) : createImageBitmap(new ImageData(1, 1)))]); return new Skill(renderer, scene, info, images, EFFECTS[name]);
+    const [info, ...images] = await Promise.all([fetch(`assets/${name}.json`).then(r => r.json()), ...[0, 1, 2, 3].map(i => !PHONE ? loader.loadAsync(`assets/${name}${i}.png`) : createImageBitmap(new ImageData(1, 1)))]), skill = new Skill(renderer, scene, info, images, EFFECTS[name]);
+    if (PHONE && /^water/.test(name)) skill.later = async i => { const old = skill.maps[i], map = skill.maps[i] = sheet(renderer, await loader.loadAsync(`assets/${name}${i}-small.webp`)); for (const k of ['uSheet', 'uOther']) if (skill.uniforms[k].value === old) skill.uniforms[k].value = map; old.dispose(); }; return skill;
   }
 
   constructor(renderer, scene, info, images, kind) {
     const { size, twin, plain, near, edge = EDGE, smoke = SMOKE, colour = '#8a7cff', power = LIGHT } = kind; Object.assign(this, { plain, power });
     this.info = info; this.size = size; this.shift = new THREE.Vector3();      // shift: moves the picture against the figure
-    this.t = Infinity; const { left, right, top, bottom } = info.view; this.maps = images.map(image => { const map = new THREE.Texture(image); map.flipY = false; map.generateMipmaps = false; map.minFilter = THREE.LinearFilter; map.needsUpdate = true; renderer.initTexture(map); return map; });
+    this.t = Infinity; const { left, right, top, bottom } = info.view; this.maps = images.map(image => sheet(renderer, image));
     const shape = new THREE.PlaneGeometry(right - left, top - bottom).translate((left + right) / 2, (top + bottom) / 2, -1);
     this.uniforms = { uSheet: { value: this.maps[0] }, uOther: { value: this.maps[0] }, uGrid: { value: new THREE.Vector2(info.columns, info.rows) }, uFrame: { value: 0 }, uAt: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3(0, 1, 0) } };
     this.mesh = new THREE.Mesh(shape, new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, defines: { EDGE: edge.toFixed(3), SMOKE: smoke.toFixed(3), ...near && { NEAR: 1 }, ...twin && { TWIN: 1 }, ...plain && { PLAIN: 1 } }, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));

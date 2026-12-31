@@ -61,10 +61,10 @@ export function aimSun(all, { r, mid, i, root, toSun }) {
 
 /** All parked vehicles. Each has a light stand-in, drawn far away and until the original model has loaded. */
 export class Vehicles {
-  static async load(renderer, gltf, field, map, mat) {
+  /** Downloads what is needed at the start; needs nothing else to be there yet. */
+  static fetch(gltf) {
     const get = async n => { const r = await fetch(DIR + n); if (!r.ok) throw new Error(`${n}: ${r.status}`); return r.json(); };
-    const [info, kit, parts] = await Promise.all([get('kit.json'), gltf.loadAsync(DIR + 'kit.gltf'), get('parts.json')]);
-    return new Vehicles(renderer, gltf, field, map, mat, info, kit, parts);
+    return Promise.all([get('kit.json'), gltf.loadAsync(DIR + 'kit.gltf'), get('parts.json')]);
   }
 
   constructor(renderer, gltf, field, map, mat, info, kit, parts) {

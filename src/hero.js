@@ -18,7 +18,9 @@ const SEAT = { scooter: { hips: [-.19, .86], lean: .52, feet: [.17, .33, .13] },
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, smooth = x => x * x * (3 - 2 * x), near = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 export class Hero {
-  static async load(renderer, world, player) { return new Hero(renderer, world, player, ...await Promise.all([Body.load(), Moves.load()])); }
+  /** Downloads the figure; needs nothing else to be there yet. */
+  static fetch() { return Promise.all([Body.load(), Moves.load()]); }
+  static async load(renderer, world, player, parts = Hero.fetch()) { return new Hero(renderer, world, player, ...await parts); }
 
   constructor(renderer, world, player, body, moves) {
     const { vehicles: cars, map, field } = world; Object.assign(this, { renderer, player, map, field, cars, moves, guard: 0, landed: Infinity, yaw: player.yaw, phase: 0, gait: 0, air: 0, back: 0, twist: 0, i: 0, r: 1.35, mid: .95, toSun: new THREE.Matrix4(), time: 0 });

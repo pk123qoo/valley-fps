@@ -67,7 +67,7 @@ function poseAt(t, c, from, p, q, rest) {
 
 /** The weapon in the figure's hand. `eye` is where the figure looks from; the weapon is posed in its frame. */
 export class Weapon {
-  static async load(renderer, world, player, worldScene) { const [arms, ...skills] = await Promise.all([loadWeapons(), Skill.load(renderer, worldScene, 'skill'), Skill.load(renderer, worldScene, 'dash'), Skill.load(renderer, worldScene, 'water1'), Skill.load(renderer, worldScene, 'water2'), Skill.load(renderer, worldScene, 'water3')]); return new Weapon(renderer, world, player, worldScene, arms, skills); }
+  static async load(renderer, world, player, worldScene, ready = loadWeapons()) { const [arms, ...skills] = await Promise.all([ready, Skill.load(renderer, worldScene, 'skill'), Skill.load(renderer, worldScene, 'dash'), Skill.load(renderer, worldScene, 'water1'), Skill.load(renderer, worldScene, 'water2'), Skill.load(renderer, worldScene, 'water3')]); return new Weapon(renderer, world, player, worldScene, arms, skills); }
 
   constructor(renderer, world, player, worldScene, arms, skills) {
     this.renderer = renderer; this.player = player; this.t = Infinity; this.queued = false; this.next = 0; this.cut = CUTS[0]; this.from = { p: CARRY.p.clone(), q: CARRY.q.clone() };

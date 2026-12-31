@@ -1,5 +1,6 @@
 import { CREDIT as VEHICLES } from './vehicles.js';
 import { CREDIT as CARS } from './cars.js';
+import { picture } from './device.js';
 const SIZE = 208, RANGE = 62;        // CSS pixels across, metres from the player to the edge
 const SPAN = .7;                      // part of the playable area's length that the large map shows along the screen's shorter side
 const PX = 5;                         // map pixels per metre in the prerendered sheet
@@ -14,7 +15,7 @@ export class Minimap {
     // event.code, so M also works with a Chinese input method active
     addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); this.toggle(); } });
     this.resize(); addEventListener('resize', () => this.resize());
-    const base = new Image(); base.src = 'assets/macro.webp'; base.decode().then(() => { this.sheet = drawSheet(map, base); this.last = {}; }).catch(e => console.error('minimap', e));
+    const base = new Image(); base.src = picture('assets/macro.webp'); base.decode().then(() => { this.sheet = drawSheet(map, base); this.last = {}; }).catch(e => console.error('minimap', e));
   }
 
   resize() {

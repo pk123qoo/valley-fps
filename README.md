@@ -40,6 +40,7 @@
 - `src/debris.js`:掉落零件和碎片的物理(翻滾、摩擦、撞牆、被踢開)與數量上限 `LIMIT`。`src/smoke.js`:煙和灰塵,濃淡、大小、時間改 `PUFFS`,同時最多幾團改 `MOST`。`src/wrecks.js`:把以上串起來,同時冒煙的車數改 `SMOKING`。
 - 武器對車子的力道改 `src/weapons.js` 的 `force`,技能的倍率改 `src/weapon.js` 的 `BLOW`、`GREAT`。
 - `src/touch.js`、`src/touch.css`:手機和平板的搖桿、R 鍵與版面。轉視角的靈敏度改 `LOOK`,推多遠開始跑改 `RUN`。按鈕大小和位置改 `touch.css`。
+- `src/loading.js`:載入進度畫面(樣子在 `index.html`)。`tools/small.py`:產生手機用的小圖 `public/assets/small/`,換了貼圖後要再執行一次(`python tools/small.py`,需要 Pillow)。手機的水浪圖在進入遊戲後才在背景下載。
 - `src/device.js`:手機和電腦各自的畫質設定(解析度、倒影、樹、草、車輛模型等)都在 `LOOKS`。手機不畫光束、速克達和腳踏車用減面版、只載入太刀,也不下載 Z、X 的特效圖。水浪的小圖 `water*-small.webp` 由 `tools/slashfx/small.py` 產生,重做水浪圖後要再執行一次。直式畫面的左右視野改 `src/follow.js` 的 `SIDES`。
 - `src/hits.js`、`src/sparks.js`:砍中判定(建築、車輛、樹幹、岩石、地面)與各材質的火花。
 - `src/vfx/`:刀光與粒子模組,取自 [img2threejs](https://github.com/img2threejs/img2threejs) 2.6.0(1f038f8),未修改,Apache-2.0,授權見 `src/vfx/LICENSE`。
