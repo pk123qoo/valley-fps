@@ -31,8 +31,9 @@ export class Triangles {
 /** What a blade can touch: the visible triangles of buildings and cars, parked vehicles, tree trunks, rocks and the ground. */
 export class Hittables {
   constructor(world) {
-    this.field = world.field; this.map = world.map; this.movers = world.vehicles?.list || []; this.near = []; this.still = new Triangles(); this.ray = new THREE.Ray();
-    world.solids.updateMatrixWorld(true); world.solids.traverse(o => { if (o.isMesh) this.still.add(o.geometry, o.matrixWorld, o.userData.kind); });
+    this.wrecks = world.wrecks; const cars = world.wrecks?.cars || [];
+    this.field = world.field; this.map = world.map; this.movers = [...world.vehicles?.list || [], ...cars]; this.near = []; this.still = new Triangles(); this.ray = new THREE.Ray();
+    world.solids.updateMatrixWorld(true); world.solids.traverse(o => { if (o.isMesh && !(cars.length && o.userData.kind?.startsWith('car_'))) this.still.add(o.geometry, o.matrixWorld, o.userData.kind); });
     this.local = { ray: new THREE.Ray(), a: V(), b: V(), m: new THREE.Matrix4() };
   }
 
@@ -48,13 +49,13 @@ export class Hittables {
   cast(from, to) {
     const { ray, local: L } = this, dir = ray.direction.subVectors(to, from), length = dir.length(); if (length < 1e-6) return null;
     dir.divideScalar(length); ray.origin.copy(from); let best = length, hit = null;
-    const take = (d, normal, kind) => { best = d; hit = { point: ray.at(d, V()), normal, kind }; };
+    const take = (d, normal, kind, owner, part) => { best = d; hit = { point: ray.at(d, V()), normal, kind, owner, part }; };
 
     const s = this.still.cast(ray, from, to, best); if (s) take(s.d, s.normal, s.kind);
     // Vehicles can stand anywhere, so the line is taken into their own axes
     for (const o of this.movers) {
       if (Math.hypot(o.root.position.x - from.x, o.root.position.z - from.z) > length + 3) continue; L.m.copy(o.root.matrixWorld).invert(); L.a.copy(from).applyMatrix4(L.m); L.b.copy(to).applyMatrix4(L.m); L.ray.origin.copy(L.a); L.ray.direction.subVectors(L.b, L.a).normalize();
-      const h = o.shape.cast(L.ray, L.a, L.b, best); if (h) take(h.d, h.normal.transformDirection(o.root.matrixWorld), h.kind);
+      const h = o.shape.cast(L.ray, L.a, L.b, best); if (h) take(h.d, h.normal.transformDirection(o.root.matrixWorld), h.kind, o, h.part);
     }
 
     for (const o of this.near) {

@@ -30,11 +30,12 @@ const minimap = new Minimap(world.map);
 world.update(-1, camera);      // builds the reflection's shaders now, not when water first comes into view
 weapon = await Weapon.load(renderer, world, player, scene);
 const rays = new Rays(renderer, world, camera), draw = () => { rays.render(scene, performance.now() / 1000); };      // edges are smoothed in the picture the beams are added to
-world.vehicles.attach(player, weapon); world.people.attach(player, world.vehicles, camera, scene);
+world.vehicles.attach(player, weapon); world.people.attach(player, world.vehicles, camera, scene); world.wrecks.attach(player);
 const hero = await Hero.load(renderer, world, player), follow = new Follow(camera, head, player, world, weapon, hero); weapon.track = (...a) => hero.sword(...a); weapon.reach = (...a) => hero.reach(...a); weapon.stride = x => hero.moves.path(x) * (hero.body.leg[0] + hero.body.leg[1]); world.mirror.hide.push(hero.floor); world.casting.hide.push(hero.root);
 arsenal = new Arsenal(renderer, weapon, player, draw);
 
-const figure = dt => { hero.move(dt, weapon); weapon.update(dt); hero.pose(dt, weapon); follow.update(dt); weapon.place(camera); world.ripples.gather(dt, player, world.vehicles, weapon); world.ripples.update(dt, player.pos); rays.update(dt, player.col); };
+const figure = dt => { hero.move(dt, weapon); weapon.update(dt); hero.pose(dt, weapon); follow.update(dt); weapon.place(camera); world.wrecks.update(dt, camera.position); world.ripples.gather(dt, player, world.vehicles, weapon); world.ripples.update(dt, player.pos); rays.update(dt, player.col); };
+world.wrecks.warm(draw);
 let last = performance.now(), sum = 0, frames = 0;
 const stats = { ms: 0, get ratio() { return ratio; }, adaptive: true };
 renderer.setAnimationLoop(now => {

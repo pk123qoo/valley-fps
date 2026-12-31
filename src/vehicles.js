@@ -107,7 +107,7 @@ export class Vehicles {
   }
 
   mount(v) {
-    const { player, weapon } = this; this.riding = v; this.near = null; this.leaving = false; v.unblock(player.col); v.ride = new Ride(SPECS[v.kind], this.field, this.map, player.col, { x: v.x, y: v.y, z: v.z, yaw: v.yaw, lean: -v.lean, pitch: v.pitch, steer: v.steer });
+    const { player, weapon } = this; this.riding = v; this.near = null; this.leaving = false; v.stand(); v.unblock(player.col); v.ride = new Ride(SPECS[v.kind], this.field, this.map, player.col, { x: v.x, y: v.y, z: v.z, yaw: v.yaw, lean: -v.lean, pitch: v.pitch, steer: v.steer });
     player.keys.clear(); Object.assign(player.vel, { x: 0, y: 0, z: 0 }); player.yaw = v.yaw - Math.PI / 2; player.pitch = -.2; weapon.sheathed = true; weapon.t = Infinity; weapon.queued = false; this.wait(v); this.blend = 0; this.from = player.cam.position.clone();
   }
 
@@ -116,6 +116,9 @@ export class Vehicles {
     v.lean = v.kind === 'bicycle' ? .09 : 0; v.steer = v.part.turned; v.ride = null; this.riding = null; v.pose(); this.drawShadow(v); v.block(player.col);
     Object.assign(player.pos, spot); Object.assign(player.vel, { x: 0, y: 0, z: 0 }); player.keys.clear(); player.lift = 0; player.grounded = true; player.cam.rotation.z = 0; player.sync(0); weapon.sheathed = false; weapon.drawn = 0;
   }
+
+  /** A blow from the side, + towards its right: it rocks, or falls over. */
+  knock(v, push) { v.swing += push * (v.kind || v.o.model.includes('bicycle') ? 2.3 : .5); v.rocking = true; }
 
   wait(v) { v.want = true; v.dress(); }
   say(text, time = 0) { if (time) this.held = time; else if (this.held > 0) return; if (this.hint.textContent !== text) this.hint.textContent = text; this.hint.hidden = !text; this.hint.classList.toggle('riding', !!this.riding); }
@@ -132,6 +135,7 @@ export class Vehicles {
       let best = REACH, near = null; for (const q of this.list) { const d = Math.hypot(q.x - player.pos.x, q.z - player.pos.z); if (d < best && Math.abs(q.y - player.pos.y) < 1.2) { best = d; near = q; } } this.near = near?.kind ? near : null;
       this.say(!near ? '' : near.kind ? `按 E 騎${RIDER[near.kind].name}` : near.o.model.includes('damaged') ? '這台腳踏車壞了,不能騎' : '');
     }
+    for (const q of this.list) if (q.rocking && q !== v) { q.rock(dt); q.pose(); this.drawShadow(q); }
     const c = player.cam.position; for (const q of this.list) { const d = Math.hypot(q.x - c.x, q.z - c.z); if (q !== v) q.want = d < (q.want ? FULL[1] : FULL[0]); q.dress(); q.floor.visible = d < 160; }
   }
 
@@ -145,7 +149,7 @@ export class Vehicles {
 
 class Vehicle {
   constructor(all, o, i, item, source) {
-    const lift = o.model.includes('forklift'), part = all.parts[o.model]; Object.assign(this, { all, o, i, x: o.x, z: o.z, yaw: o.yaw, lean: o.lean || 0, pitch: 0, part, roll: 0, pedal: 0, want: false }); this.y = o.deck ?? all.field.at(o.x, o.z);
+    const lift = o.model.includes('forklift'), part = all.parts[o.model]; Object.assign(this, { all, o, i, x: o.x, z: o.z, yaw: o.yaw, lean: o.lean || 0, pitch: 0, part, roll: 0, pedal: 0, want: false, tip: 0, swing: 0, rocking: false }); this.y = o.deck ?? all.field.at(o.x, o.z);
     this.kind = o.model.includes('damaged') ? null : Object.keys(SPECS).find(k => o.model.includes(k)) || null; this.steer = part.turned || 0;
     // Models stand with the middle of their footprint on the origin, facing +x (the forklifts come facing +z)
     this.shift = V(-(item.lo[0] + item.size[0] / 2), -item.lo[1], -(item.lo[2] + item.size[2] / 2)); const long = lift ? item.size[2] : item.size[0], wide = lift ? item.size[0] : item.size[2];
@@ -198,10 +202,25 @@ class Vehicle {
   pose() {
     const { root, all } = this, map = all.map, h = this.y - all.field.at(this.x, this.z), bridge = Math.abs(this.z - map.bridge.z) < map.bridge.half + .6 && Math.abs(this.x - map.bridge.x) < 4.4; this.open = h > .25 || bridge ? 1 : 0;
     if (!this.ride && !this.open && this.o.deck === undefined) { const e = .5, c = Math.cos(this.yaw) * e, s = -Math.sin(this.yaw) * e; this.pitch = Math.atan2(all.field.at(this.x + c, this.z + s) - all.field.at(this.x - c, this.z - s), 2 * e); }
-    root.position.set(this.x, this.y, this.z); root.rotation.set(this.lean, this.yaw, this.pitch);
+    root.position.set(this.x, this.y + this.rise(), this.z); root.rotation.set(this.lean + this.tip, this.yaw, this.pitch);
     if (this.bars) { this.bars.quaternion.setFromAxisAngle(this.axis, this.steer); for (const w of this.wheels) w.rotation.z = -this.roll / this.part.radius; }
     if (this.crank) { this.crank.rotation.z = -this.pedal; for (const p of this.pedals) p.rotation.z = this.pedal; }
     root.updateMatrixWorld(true); const u = this.floor.material.uniforms; u.uOrigin.value.set(Math.floor(this.x), Math.floor(this.z)); u.uFloor.value = this.open ? this.y : -999; u.uFoot.value.set(this.x, this.z, Math.cos(this.yaw), Math.sin(this.yaw)); u.uEdge.value.set(...(bridge ? [map.bridge.x - 4.3, map.bridge.x + 4.3] : [-1e4, 1e4])); u.uOpen.value = this.open; for (const q of this.uniforms) q.uOpen.value = this.open;
+  }
+
+  /** Rocks on its wheels like on a spring; tipped too far it falls, bounces and lies still. */
+  rock(dt) {
+    const light = this.kind || this.o.model.includes('bicycle'), n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < n; i++) {
+      const a = this.tip, far = Math.abs(a) > .16; this.swing += (light && far ? 9.5 * Math.sin(a + this.lean) - this.swing * .4 : -a * (light ? 60 : 160) - this.swing * 3.5) * h; this.tip += this.swing * h; const most = 1.36; if (Math.abs(this.tip) > most) { this.tip = Math.sign(this.tip) * most; this.swing *= -.28; if (Math.abs(this.swing) < .5) { this.swing = 0; this.rocking = false; return; } }
+    }
+    if (Math.abs(this.tip) < .002 && Math.abs(this.swing) < .01) { this.tip = this.swing = 0; this.rocking = false; }
+  }
+  stand() { this.tip = this.swing = 0; this.rocking = false; }
+
+  /** How far it has to be lifted so that nothing of it is under the ground when it is tipped. */
+  rise() {
+    if (!this.tip) return 0; if (!this.hull) { this.hull = []; const v = V(), inv = this.root.matrixWorld.clone().invert(); for (const m of this.low) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i += 5) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).applyMatrix4(inv); this.hull.push(v.y, v.z); } } }
+    const c = Math.cos(this.tip), s = Math.sin(this.tip); let low = 0; for (let i = 0; i < this.hull.length; i += 2) low = Math.min(low, this.hull[i] * c - this.hull[i + 1] * s); return -low;
   }
 
   /** World to this vehicle's tile of the shadow map. */

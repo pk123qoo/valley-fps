@@ -13,6 +13,7 @@
 | 技能:雷電衝刺 | X,拿傘槍而且完全收傘時,往人物面對的方向先跑 3 公尺,再放出雷電衝刺約 3.5 公尺,雷電從傘尖往左後、右後兩側延伸;碰到牆會停 |
 | 大劍三連斬 | R,只有拿太刀時;往人物面對的方向連斬三刀,每刀帶出一道水浪(slashfx 的 Water Sweep,第三刀是 Water Rising),同時往前踏約 3 公尺(約 2.8 秒,途中不能轉向或跳躍);碰到牆會停 |
 | 收刀 / 拔刀 | V,只有拿太刀時;收到右腰會一直掛著,再按一次 V 或直接攻擊就會拔出來 |
+| 破壞車子 | 用任何武器或技能砍汽車:先凹陷、碎玻璃,再掉零件、冒煙,最後散架;速克達和腳踏車會被砍倒(按 E 會扶起來騎),堆高機只會晃動和掉漆。重新整理網頁就會復原 |
 | 騎車 | 靠近速克達或腳踏車按 E 上車,再按 E 停車並下車;W 前進、S 煞車與倒退、A D 轉彎、空白鍵煞車、Shift 腳踏車加速;騎車時不能揮刀 |
 | 開關大地圖 | M |
 | 走路 / 跑步 | 直接移動是走路(每秒 1.8 公尺),按住 Shift 是跑步(每秒 7.6 公尺,四個方向都可以);拿太刀時會先把刀收到右腰再跑,停止跑步後再拔出來,跑步中揮砍會直接從腰間拔刀 |
@@ -32,6 +33,9 @@
 - `tools/hero.py`:把 Mixamo 下載的 FBX(要選 With Skin)轉成 `public/assets/hero.glb` 和 `hero-*.webp`。換別的 Mixamo 角色時執行 `blender -b -P tools/hero.py -- "檔名.fbx"`,再依印出的骨頭高度調 `src/hero.js` 開頭的 `HIP`、`ANKLE`、`SHOULDER`。目前是 Mixamo 的 Maria(`Start Walking.fbx`),使用條件依 Adobe Mixamo 的規定。
 - `src/follow.js`:第三人稱鏡頭。距離、左右偏移、高度改第一行常數;放技能時的鏡頭改 `SKILL_VIEW`(`side` 是往右後方偏多少,可自由改;其他要和 `tools/slashfx/make.mjs` 的 `SEEN` 配合)。遇到牆和地面會自動靠近,太近時不畫人物。
 - `src/weapon.js`:持刀與揮砍動作,所有武器共用。雙手握的武器(太刀)在 `src/weapons.js` 用 `hand`、`second` 設定右手和左手在刀柄上的位置;平常拿刀的姿勢改 `CARRY`(太刀平常是左手拿著垂在身旁、刀尖朝地,揮砍時右手才握上來;垂下的姿勢改 `src/hero.js` 的 `HANG`,收到右腰的位置和動作改 `STOW`,收刀和拔刀的秒數改 `src/weapon.js` 的 `STOW`、`UNSTOW`),撐傘改 `SHADE`,大劍三連斬的速度改 `RATE`,砍中的時段改 `HITS`,水浪出現的時間和大小改 `WAVES`,技能的手臂動作改 `SWEEP`,身體前傾的時間和手的位置改 `LUNGE`。刀光顏色、寬度、時間改 `TRAIL`,動作時間改第一行常數,揮砍順序與方向改 `CUTS`。
+- `src/cars.js`:汽車的破壞。平常汽車是場景的一部分,走近時才拆成引擎蓋、車門、保險桿、輪子、玻璃、車燈等零件。各零件能承受幾刀改 `HOLD`,冒白煙、黑煙、散架的時機改 `STAGES`,凹陷深度上限改 `DEEP`。
+- `src/debris.js`:掉落零件和碎片的物理(翻滾、摩擦、撞牆、被踢開)與數量上限 `LIMIT`。`src/smoke.js`:煙和灰塵,濃淡、大小、時間改 `PUFFS`,同時最多幾團改 `MOST`。`src/wrecks.js`:把以上串起來,同時冒煙的車數改 `SMOKING`。
+- 武器對車子的力道改 `src/weapons.js` 的 `force`,技能的倍率改 `src/weapon.js` 的 `BLOW`、`GREAT`。
 - `src/hits.js`、`src/sparks.js`:砍中判定(建築、車輛、樹幹、岩石、地面)與各材質的火花。
 - `src/vfx/`:刀光與粒子模組,取自 [img2threejs](https://github.com/img2threejs/img2threejs) 2.6.0(1f038f8),未修改,Apache-2.0,授權見 `src/vfx/LICENSE`。
 - `src/models/cleaver.js`:照圖片做的大刀,純程式碼建模,可在武器庫選用。開發時也能開 `http://localhost:5173/cleaver.html` 單獨觀看。形狀改檔案開頭的描點,單位是原圖像素。

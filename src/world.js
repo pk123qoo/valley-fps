@@ -6,6 +6,7 @@ import { Vehicles } from './vehicles.js';
 import { People } from './people.js';
 import { Mirror } from './mirror.js';
 import { Ripples } from './ripples.js';
+import { Wrecks } from './wrecks.js';
 
 const A = 'assets/';
 const FADE = new THREE.Vector2(46, 58);     // metres over which tree meshes cross-fade to impostors
@@ -65,7 +66,8 @@ export async function loadWorld(renderer) {
     const off = [...mirror.hide, ...panes, vehicles.group, ...casting.hide], was = off.map(o => o.visible), keep = FADE.clone(); for (const o of off) o.visible = false; FADE.set(300, 301); for (const f of updaters) f(cam);
     return () => { FADE.copy(keep); off.forEach((o, i) => { o.visible = was[i]; }); };
   }; casting.hide = [];
-  return { root, field, map, dome, solids: structures.scene, vehicles, people, mirror, ripples, casting, noise: T.noise, update(t, camera) { U.uTime.value = t; U.uEye.value.copy(camera.position); mirror.update(camera, t < 0); for (const f of updaters) f(camera); } };
+  const wrecks = new Wrecks({ root, map, field, solids: structures.scene, vehicles, mirror, casting }, mat, T.lightC, T.noise);
+  return { root, field, map, dome, wrecks, solids: structures.scene, vehicles, people, mirror, ripples, casting, noise: T.noise, update(t, camera) { U.uTime.value = t; U.uEye.value.copy(camera.position); mirror.update(camera, t < 0); for (const f of updaters) f(camera); } };
 }
 
 /** 40 m chunks sharing two index buffers (1 m and 2 m grids) plus skirts that hide LOD cracks. */

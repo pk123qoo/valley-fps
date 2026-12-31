@@ -8,7 +8,7 @@
     "start": "vite --open",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node test/movement.mjs && node test/hits.mjs && node test/ride.mjs && node test/people.mjs"
+    "test": "node test/movement.mjs && node test/hits.mjs && node test/ride.mjs && node test/people.mjs && node test/wreck.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"

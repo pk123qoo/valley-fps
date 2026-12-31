@@ -37,6 +37,8 @@ const SWEEP = { from: SKILL_VIEW.side + 2.18, turn: -6.02, start: 1.40, stop: -1
 /** The dash (X): first a run-up of 3 m (RUNUP: seconds, speed in m/s), then the weapon points straight ahead while the figure shoots forward; the lightning starts at its tip (TIP: how far ahead of the figure and above its feet the picture has it) and spreads back on both sides. RUSH: speed in m/s; seconds, the `swing` in tools/slashfx/dash.toml. */
 const RUNUP = { time: .42, speed: 7.6 }, TIP = { ahead: 1.62, up: 1.12 }, RUSH = { speed: 10, time: .30 }, THRUST = { p: V(.03, -.36, -.44), q: facing(V(0, .02, -1), V(0, -1, 0)) };
 const DASH = { view: DASH_VIEW, strike: RUNUP.time, hold: RUNUP.time + RUSH.time, back: RUNUP.time + RUSH.time + .12, end: RUNUP.time + RUSH.time + .55, pose(x, p, q) { p.copy(THRUST.p); q.copy(THRUST.q); } };
+/** How hard the skills hit against an ordinary cut; what the weapon itself adds is `force` in weapons.js. */
+const BLOW = new Map([[SKILL, 2.2], [DASH, 2.6]]), GREAT = 1.5;
 /** In the skill the figure lunges where it stands. The step begins together with the swing. Seconds to lean out and to draw back; how far down and ahead that brings the weapon hand. */
 const LUNGE = { out: .26, back: .38, down: .22, fore: .38 };
 /** The great slash (R), three cuts from a motion clip that moves the whole figure (src/hero.js). RATE: how much faster than the clip it plays; HITS: when the blade cuts, in frames of the clip; it ends early, at frame 100 of 107, and goes over into the next pose. */
@@ -190,7 +192,7 @@ export class Weapon {
 
   begin(cut, skill = false) {
     this.drew = this.stow; this.stow = 0; this.kept = false; this.from.p.copy(this.sword.position); this.from.q.copy(this.sword.quaternion); this.t = 0; this.queued = false; this.cut = cut; this.casting = skill;
-    this.hit = null; this.lastSpark = -1; this.lastTip = null; this.blow = -1; this.player.rooted = false; this.targets.prepare(this.player.pos.x, this.player.pos.z);
+    this.hit = null; this.lastSpark = -1; this.lastTip = null; this.blow = -1; this.splashed = this.struck = 0; this.player.rooted = false; this.targets.prepare(this.player.pos.x, this.player.pos.z);
   }
 
   /** Blade base, tip and foremost edge (if it has one) in the world at cut time t. */
@@ -205,17 +207,24 @@ export class Weapon {
     for (let t = Math.max(t0, this.cut.strike), end = Math.min(t1, this.cut.hold); t < end; t += PROBE) {
       if (this.cut.clip) { const n = HITS.findIndex(h => t >= h[0] && t < h[1]); if (n < 0) { this.lastTip = null; continue; } if (n !== this.blow) { this.blow = n; this.hit = null; this.lastSpark = -1; } }      // each of the three cuts strikes anew
       const [a, b, m] = this.blade(t); b.sub(a).multiplyScalar(REACH).add(a); const along = this.lastTip ? b.clone().sub(this.lastTip).normalize() : V(); this.lastTip = b;
-      if (this.hit && t - this.lastSpark < SCRAPE) continue;
+      const scrape = this.hit && t - this.lastSpark < SCRAPE; if (scrape && !this.hit.owner?.wake) continue;      // cars keep every scratch
       const hit = this.targets.cast(eye, a) || (m ? this.targets.cast(a, m) || this.targets.cast(m, b) : this.targets.cast(a, b)); if (!hit) continue;
-      const first = !this.hit; this.lastSpark = t; this.sparks.burst(hit, along, first ? 1 : .35);
+      const first = !this.hit; this.targets.wrecks?.strike(hit, along, (this.held.info.force || 1) * (this.cut.clip ? GREAT : BLOW.get(this.cut) || 1), first); if (first && hit.owner) this.struck = this.splashed + 1; if (scrape) continue; this.lastSpark = t; this.sparks.burst(hit, along, first ? 1 : .35);
       if (first) { this.hit = hit; this.freeze = STOP_TIME; return t; }
     }
     return t1;
   }
 
+  /** The water and the lightning of a skill hit a vehicle too where the blade itself passed over it, and so does an ordinary cut when it stands low right in front: looks for one ahead, within `reach` metres. */
+  splash(power, reach) {
+    const { player: { pos: p }, facing } = this, from = V(p.x, p.y + 1.05, p.z); let best = null, d = Infinity; for (const a of [0, .2, -.2, .42, -.42, .65, -.65]) for (const [y, far] of [[1, 1], [.75, 1], [.5, 1], [.45, .7], [.2, .7]]) { const to = V(p.x - Math.sin(facing + a) * reach * far, p.y + y, p.z - Math.cos(facing + a) * reach * far), h = this.targets.cast(from, to); if (h?.owner && h.point.distanceTo(from) < d) { d = h.point.distanceTo(from); best = h; } }
+    if (!best) return; const way = best.point.clone().sub(from).normalize(); this.targets.wrecks.strike(best, way, power * (this.held.info.force || 1), true); this.targets.wrecks.lift(best); this.sparks.burst(best, way, 1);
+  }
+
   update(dt) {
     this.sparks.update(dt); for (const s of this.skills) s.update(dt); this.fold(dt); const wait = Math.min(this.freeze, dt); this.freeze -= wait; const whole = dt; dt -= wait;
     if (this.t < this.cut.hold) this.t = this.contact(this.t, this.t + dt); else this.t += dt;
+    if (this.t < this.cut.end) { const ends = this.cut.clip ? HITS.map(h => h[1]) : [this.casting ? this.cut.hold : .22]; if (this.splashed < ends.length && this.t >= ends[this.splashed]) { const n = this.splashed++; if (!(this.struck > n)) this.splash(this.cut.clip ? GREAT : BLOW.get(this.cut) || 1, this.casting ? 2.2 : 1.5); this.struck = Math.max(this.struck, n + 1); } }
     if (this.queued && this.t >= this.cut.back) { this.at(this.cut.back, this.sword.position, this.sword.quaternion); this.attack(); }
     if (this.cut === DASH && !this.gone && this.t >= DASH.strike) { this.gone = true; this.player.dash(RUSH.speed, RUSH.time, this.facing); }
     const { player, rig, sword } = this;

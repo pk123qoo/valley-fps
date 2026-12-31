@@ -241,6 +241,70 @@ export const sunDepth = {
   fragmentShader: `void main(){ gl_FragColor = vec4(1.); }`,
 };
 
+/**
+ * A car that has been hit, and what came off it. aCol: colour and reflectance; aHurt: how far the paint is gone. Whatever has no place in the cars' light map (uv1.x < 0, or LOOSE) is lit by the sun as it turns.
+ * Only the outside of the sheet metal is painted.
+ */
+export const wreck = {
+  vertexShader: `
+    attribute vec2 uv1; attribute vec4 aCol; attribute float aHurt; varying vec3 vP, vN, vO; varying vec2 vUv1; varying float vD, vHurt; varying vec4 vCol;
+    void main(){
+      vec4 p = vec4(position, 1.); vec3 n = normal; vO = position; vCol = aCol; vHurt = aHurt;
+      #ifdef LOOSE
+        vUv1 = vec2(-1.);
+      #else
+        vUv1 = uv1;
+      #endif
+      #ifdef USE_INSTANCING
+        p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+      #endif
+      vec4 w = modelMatrix * p; vP = w.xyz; vN = mat3(modelMatrix) * n; vec4 mv = viewMatrix * w; vD = length(mv.xyz); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `
+    uniform vec3 uSun, uSunColor, uSkyColor, uGroundColor; uniform sampler2D uLightMap, uNoise, uLight; varying vec3 vP, vN, vO; varying vec2 vUv1; varying float vD, vHurt; varying vec4 vCol; ${FOG} ${HEIGHT} ${SKY_LOOKUP}
+    void main(){
+      vec3 v = normalize(cameraPosition - vP), n = normalize(vN); vec3 base = vCol.rgb; float f0 = vCol.a; if (dot(n, v) < 0.) n = -n;
+      float grain = texture2D(uNoise, vO.xy * 1.9 + vO.z * .7).r * .6 + texture2D(uNoise, vO.zy * 7.3 + vO.x * 2.1).r * .4, bare = smoothstep(.42, .62, vHurt * 1.25 - grain * .55 + .12), rub = smoothstep(.02, .45, vHurt) * (1. - bare);
+      base = mix(base * (1. - .45 * rub), vec3(.125, .12, .115) * (.45 + grain), bare); f0 = mix(f0 * (1. - .6 * rub), .09, bare);
+      #ifndef USE_INSTANCING
+        if (!gl_FrontFacing) { base = vec3(.05, .05, .053); f0 = .015; }
+      #endif
+      vec3 r = reflect(-v, n), l; float F = (f0 + (1. - f0) * pow(1. - max(dot(n, v), 0.), 5.) * step(.001, f0)) * (1. - bare * .5), open, glint;
+      if (vUv1.x >= 0.) { l = texture2D(uLightMap, vUv1).rgb * 2. + ${AMBIENT}; open = smoothstep(.02, .35, l.g); glint = smoothstep(.45, .8, l.g); }
+      else {
+        float h = max(vP.y - heightAt(vP.xz), 0.); vec2 q = vP.xz - uSun.xz / uSun.y * h; vec3 b = texture2D(uLight, vec2(q.x, -q.y) / uSize + .5).rgb * 2.; float sky = clamp(b.g / .37, .3, 1.), lit = smoothstep(.38, .75, b.g); if (vUv1.x < -1.5) { sky = .75; lit = .22; }
+        l = mix(uGroundColor, uSkyColor, n.y * .5 + .5) * sky + ${AMBIENT} + uSunColor * max(dot(n, uSun), 0.) * lit; open = sky; glint = lit;
+      }
+      vec3 env = mix(vec3(.15, .14, .10), mix(vec3(.05, .07, .035), skyAt(normalize(vec3(r.x, max(r.y, .03), r.z))), smoothstep(.08, .30, r.y)), smoothstep(-.06, .04, r.y)) * mix(.18, 1., open);
+      env += vec3(1., .92, .78) * pow(max(dot(r, uSun), 0.), mix(260., 40., bare)) * mix(9., 2., bare) * glint;
+      gl_FragColor = vec4(fogged(base * l * (1. - F) + env * F, vD), 1.); ${TAIL}
+    }`,
+};
+
+/** Smoke and dust (src/smoke.js). iPlace: middle, size; iLook: turn, age 0 to 1, seed, how much it hides; iTone: colour, height of the ground. */
+export const smoke = {
+  vertexShader: `
+    attribute vec4 iPlace, iLook, iTone; varying vec2 vQ, vT; varying vec4 vLook; varying vec3 vTone, vSide; varying float vD, vUp;
+    void main(){
+      vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); vec3 p = iPlace.xyz + (right * position.x + up * position.y) * iPlace.w;
+      float c = cos(iLook.x), s = sin(iLook.x); vQ = position.xy * 2.; vT = mat2(c, s, -s, c) * position.xy; vLook = iLook; vTone = iTone.rgb; vUp = p.y - iTone.w; vSide = (right * position.x + up * position.y) * 2.;
+      vec4 mv = viewMatrix * vec4(p, 1.); vD = length(mv.xyz); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `
+    uniform sampler2D uNoise; uniform vec3 uSun, uSunColor, uSkyColor; varying vec2 vQ, vT; varying vec4 vLook; varying vec3 vTone, vSide; varying float vD, vUp; ${FOG}
+    void main(){
+      float r = length(vQ); if (r > 1.) discard;
+      float a = texture2D(uNoise, vT * .42 + vLook.z * 7. + vLook.y * .05).r, b = texture2D(uNoise, vT * 1.15 - vLook.z * 3. - vLook.y * .09).r, n = a * .65 + b * .35;
+      float body = smoothstep(1., .15, r + (n - .5) * 1.1), alpha = body * smoothstep(vLook.y * .42, vLook.y * .42 + .4, n + (1. - r) * .5) * min(vLook.w * 1.25, .96); alpha *= smoothstep(-.02, .32, vUp) * smoothstep(.35, 1.6, vD); if (alpha < .004) discard;
+      vec3 round = normalize(vSide + vec3(0., .25, 0.) + (n - .5) * .6); float lit = clamp(dot(round, uSun) * .5 + .5, 0., 1.);
+      gl_FragColor = vec4(fogged(vTone * (uSkyColor * 1.1 + uSunColor * lit * .75), vD), alpha); ${TAIL}
+    }`,
+};
+
+/** Soft dark spot under a loose part. */
+export const spot = {
+  vertexShader: `attribute float aDark; varying vec2 vQ; varying float vA; void main(){ vQ = position.xz * 2.; vA = aDark; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.); }`,
+  fragmentShader: `varying vec2 vQ; varying float vA; void main(){ float r = max(abs(vQ.x), abs(vQ.y)) * .5 + length(vQ) * .5; gl_FragColor = vec4(0., 0., 0., smoothstep(1., .1, r) * vA); }`,
+};
+
 /** CUTOUT: hair, by the picture's alpha. GLASS: clear panes. PAINTED: vertex colours instead of textures (hands). */
 export const vehicle = {
   vertexShader: `
