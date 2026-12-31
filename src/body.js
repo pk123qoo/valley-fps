@@ -31,10 +31,14 @@ export class Body {
 
   dress(material) { for (const m of this.meshes) m.material = material; }
 
-  /** Where pose() will put the shoulders (right, left). */
+  /** Where pose() will put the bone of the chest. */
+  chest(hips, pelvis, chest) {
+    const { bones: b } = this, p = hips.clone(), step = (from, to, q) => p.add(b[to].from.clone().sub(b[from].from).applyQuaternion(q)); step('Hips', 'Spine', pelvis); step('Spine', 'Spine1', pelvis.clone().slerp(chest, SPINE[0])); step('Spine1', 'Spine2', pelvis.clone().slerp(chest, SPINE[1])); return p;
+  }
+
+  /** Where it will put the shoulders (right, left). */
   shoulders(hips, pelvis, chest) {
-    const { bones: b } = this, p = hips.clone(), step = (from, to, q) => p.add(b[to].from.clone().sub(b[from].from).applyQuaternion(q)); step('Hips', 'Spine', pelvis); step('Spine', 'Spine1', pelvis.clone().slerp(chest, SPINE[0])); step('Spine1', 'Spine2', pelvis.clone().slerp(chest, SPINE[1]));
-    return ['RightArm', 'LeftArm'].map(n => b[n].from.clone().sub(b.Spine2.from).applyQuaternion(chest).add(p));
+    const { bones: b } = this, p = this.chest(hips, pelvis, chest); return ['RightArm', 'LeftArm'].map(n => b[n].from.clone().sub(b.Spine2.from).applyQuaternion(chest).add(p));
   }
 
   /** Orientation of a bone in the figure's frame as posed so far. */

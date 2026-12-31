@@ -5,11 +5,11 @@ import { Sparks } from './sparks.js';
 import { loadWeapons } from './weapons.js';
 import { setFold, foldMark, gentle } from './models/fold.js';
 import { Skill } from './skill.js';
-import { SKILL_VIEW, DASH_VIEW } from './follow.js';
+import { SKILL_VIEW, DASH_VIEW, SLASH_VIEW } from './follow.js';
 
 // One cut, in seconds: raise, strike, hold, return to rest
 const STRIKE = .11, HOLD = .29, RETURN = .44, END = .80, PAUSE = 1;      // PAUSE: idle time after a cut that starts the order over
-const PROBE = .003, SCRAPE = .032, STOP_TIME = .055, DRAW = .38, FOLD = .4, REACH = 1.25;      // spacing of contact tests and of repeated sparks, the short freeze on impact, time to raise a newly chosen weapon, time an umbrella takes between closed and open, and blade length that counts (a little generous, so low things can be hit)
+const PROBE = .003, SCRAPE = .032, STOP_TIME = .055, DRAW = .38, GRAB = .10, STOW = .80, UNSTOW = .65, FOLD = .4, REACH = 1.25;      // spacing of contact tests and of repeated sparks, the short freeze on impact, time to raise a newly chosen weapon, time the right hand takes to the hilt of a sword that hangs from the left, time to put that sword to the waist before running and to take it out again, time an umbrella takes between closed and open, and blade length that counts (a little generous, so low things can be hit)
 const TRAIL = { duration: .62, history: .24, width: 1.35, referenceSpeed: 6, tear: .55, glow: 1.6, taper: .35, color: '#1f8cff' };
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), smooth = x => x * x * (3 - 2 * x), clamp = x => Math.max(0, Math.min(1, x));
@@ -30,8 +30,8 @@ const SKILL = { view: SKILL_VIEW, strike: RAISE, hold: RAISE + SPIN, back: RAISE
   const w = SWEEP, run = w.from + w.turn * eased(x), knee = w.stop + w.soft, a = x < MEET ? w.start * towards(x / MEET) : run > knee ? run : w.stop + w.soft * Math.exp((run - knee) / w.soft), k = (a - w.start) / (w.stop - w.start), d = V(-Math.sin(a), w.rise[0] + (w.rise[1] - w.rise[0]) * k, -Math.cos(a));
   p.set(w.x + d.x * w.wide, w.low + (w.high - w.low) * k, d.z * w.deep); q.copy(facing(d, V(Math.cos(a), -.25, -Math.sin(a))));      // the edge leads
 } };
-// Between cuts the weapon is carried low; with both hands it is raised, its point as high as the top of the head; an open umbrella goes over the head
-const CARRY = { p: V(.29, -.66, -.24), q: facing(V(.50, -.36, -.78), V(.1, -.9, -.3)) }, CARRY_BOTH = { p: V(.07, -.56, -.38), q: facing(V(0.200, 0.610, -0.793), V(0, -.6, -1)) }, SHADE = { p: V(.24, -.42, -.30), q: facing(V(-.12, .98, .10), V(0, -.2, -1)) }, JOINT = V(.155, -.25, 0), ARM = .54;      // JOINT, ARM: the shoulder seen from the eye, and how far the hand gets from it
+// Between cuts the weapon is carried low; the tachi hangs from the left hand, its point to the ground (HANG in src/hero.js); an open umbrella goes over the head
+const CARRY = { p: V(.29, -.66, -.24), q: facing(V(.50, -.36, -.78), V(.1, -.9, -.3)) }, SHADE = { p: V(.24, -.42, -.30), q: facing(V(-.12, .98, .10), V(0, -.2, -1)) }, JOINT = V(.155, -.25, 0), ARM = .54;      // JOINT, ARM: the shoulder seen from the eye, and how far the hand gets from it
 /** The cut on Z: the figure leans ahead without turning, the arm swings the weapon from its left across the front to its right. It sets off at once, meets the lightning straight ahead and keeps up with it until SOFT before the end of its reach, where it stops; the lightning runs on around the back by itself. Angles from straight ahead, positive to the left; from and turn are those of tools/slashfx/spin.toml, mirrored as the picture is, seen from the skill's camera. */
 const SWEEP = { from: SKILL_VIEW.side + 2.18, turn: -6.02, start: 1.40, stop: -1.90, soft: .45, x: .10, wide: .42, deep: .48, low: -.40, high: -.28, rise: [-.05, .22] };
 /** The dash (X): first a run-up of 3 m (RUNUP: seconds, speed in m/s), then the weapon points straight ahead while the figure shoots forward; the lightning starts at its tip (TIP: how far ahead of the figure and above its feet the picture has it) and spreads back on both sides. RUSH: speed in m/s; seconds, the `swing` in tools/slashfx/dash.toml. */
@@ -40,7 +40,11 @@ const DASH = { view: DASH_VIEW, strike: RUNUP.time, hold: RUNUP.time + RUSH.time
 /** In the skill the figure lunges where it stands. The step begins together with the swing. Seconds to lean out and to draw back; how far down and ahead that brings the weapon hand. */
 const LUNGE = { out: .26, back: .38, down: .22, fore: .38 };
 /** The great slash (R), three cuts from a motion clip that moves the whole figure (src/hero.js). RATE: how much faster than the clip it plays; HITS: when the blade cuts, in frames of the clip; it ends early, at frame 100 of 107, and goes over into the next pose. */
-const RATE = 1.3, FRAMES = 106, HITS = [[22, 31], [49, 61], [73, 86]].map(h => h.map(f => (f - 1) / 30 / RATE)), SLASH = { clip: true, strike: HITS[0][0], hold: HITS[2][1], back: 99 / 30 / RATE, end: 99 / 30 / RATE + .3, into: .16 };
+const RATE = 1.3, FRAMES = 106, HITS = [[22, 31], [49, 61], [73, 86]].map(h => h.map(f => (f - 1) / 30 / RATE)), SLASH = { clip: true, view: SLASH_VIEW, strike: HITS[0][0], hold: HITS[2][1], back: 99 / 30 / RATE, end: 99 / 30 / RATE + .3, into: .16 };
+/** The water of its three cuts: when each wave sets off, so that it is straight ahead together with the blade, its size, and the slope of its plane, up to the right; the third is the rising one. */
+const WAVES = [{ at: .50, size: .75, slope: .29 }, { at: 1.20, size: .75, slope: .29 }, { at: 1.91, size: .75, slope: .65 }], CARRIED = .32;      // CARRIED: seconds a wave goes along with the figure, then it stays where it is
+/** Part of putting the sword away after which it is at the waist; in the rest the hand lets go. */
+export const STOWED = .8;
 const eased = x => x + .7 * (smooth(x) - x), ELBOW = V(.56, -.56, -.14);      // a hand turns around the hilt until its forearm would point here
 /** Part of the swing at which the lightning is straight ahead; and the blade's way there, 1 to 0: it starts gently and arrives at the lightning's own speed. */
 const MEET = (() => { let a = 0, b = 1; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (SWEEP.from + SWEEP.turn * eased(m) > 0) a = m; else b = m; } return a; })(), PULL = -SWEEP.turn * (eased(MEET + 1e-3) - eased(MEET - 1e-3)) / 2e-3 * MEET / SWEEP.start;
@@ -61,7 +65,7 @@ function poseAt(t, c, from, p, q, rest) {
 
 /** The weapon in the figure's hand. `eye` is where the figure looks from; the weapon is posed in its frame. */
 export class Weapon {
-  static async load(renderer, world, player, worldScene) { const [arms, ...skills] = await Promise.all([loadWeapons(), Skill.load(renderer, worldScene, 'skill'), Skill.load(renderer, worldScene, 'dash')]); return new Weapon(renderer, world, player, worldScene, arms, skills); }
+  static async load(renderer, world, player, worldScene) { const [arms, ...skills] = await Promise.all([loadWeapons(), Skill.load(renderer, worldScene, 'skill'), Skill.load(renderer, worldScene, 'dash'), Skill.load(renderer, worldScene, 'water1'), Skill.load(renderer, worldScene, 'water2'), Skill.load(renderer, worldScene, 'water3')]); return new Weapon(renderer, world, player, worldScene, arms, skills); }
 
   constructor(renderer, world, player, worldScene, arms, skills) {
     this.renderer = renderer; this.player = player; this.t = Infinity; this.queued = false; this.next = 0; this.cut = CUTS[0]; this.from = { p: CARRY.p.clone(), q: CARRY.q.clone() };
@@ -71,14 +75,14 @@ export class Weapon {
     // Same sun and sky as the baked world
     const pmrem = new THREE.PMREMGenerator(renderer), env = new THREE.Scene(), dome = new THREE.Mesh(world.dome.geometry, world.dome.material); dome.frustumCulled = false; env.add(dome); this.environment = worldScene.environment = pmrem.fromScene(env, 0, .1, 10).texture; pmrem.dispose();
     const sun = new THREE.DirectionalLight(0xffedcc, 2.2); sun.position.set(...world.map.sun); worldScene.add(sun);      // in the world these reach only the weapon: everything else there has its light baked
-    this.skills = skills; [this.skill, this.gust] = skills; this.mount.add(...skills.map(s => s.light)); world.mirror.hide.push(...skills.map(s => s.mesh), this.mount);      // not in the river's mirror image: the picture is only right from the camera
+    this.skills = skills; [this.skill, this.gust, ...this.waves] = skills; this.mount.add(...skills.map(s => s.light)); world.mirror.hide.push(...skills.map(s => s.mesh), this.mount);      // not in the river's mirror image: the picture is only right from the camera
 
     this.equip(arms[0].info.id); this.drawn = DRAW; const p = V(), q = new THREE.Quaternion();
     this.trail = createWeaponTrail(THREE, rig, { quality: 'desktop', seed: 7, maxActive: 1 });
     // Times past the strike repeat its last pose, otherwise the return to rest would leave a trail too
     this.cues = [{ at: STRIKE, vfx: { 'weapon-trail': TRAIL }, sampleBlade: (t, a, b) => { this.at(Math.min(t, this.cut.hold), p, q); a.copy(this.base).applyQuaternion(q).add(p).applyMatrix4(rig.matrixWorld); b.copy(this.tip).applyQuaternion(q).add(p).applyMatrix4(rig.matrixWorld); } }];
     this.skillCues = this.cues.map(c => ({ ...c, at: RAISE, vfx: { 'weapon-trail': { ...TRAIL, duration: .95, history: .40, referenceSpeed: 4, glow: .8, color: SKILL_COLOR } } }));
-    this.slashCues = HITS.map(([at, stop]) => ({ at, vfx: { 'weapon-trail': { ...TRAIL, history: .2 } }, sampleBlade: (t, a, b) => { this.at(Math.max(at, Math.min(t, stop)), p, q); a.copy(this.base).applyQuaternion(q).add(p).applyMatrix4(rig.matrixWorld); b.copy(this.tip).applyQuaternion(q).add(p).applyMatrix4(rig.matrixWorld); } }));
+    this.slashCues = HITS.map(([at, stop]) => ({ at, vfx: { 'weapon-trail': { ...TRAIL, duration: .3, history: .12, glow: .7, color: '#5cdfe0' } }, sampleBlade: (t, a, b) => { this.at(Math.max(at, Math.min(t, stop)), p, q); a.copy(this.base).applyQuaternion(q).add(p).applyMatrix4(rig.matrixWorld); b.copy(this.tip).applyQuaternion(q).add(p).applyMatrix4(rig.matrixWorld); } }));
     this.targets = new Hittables(world); this.sparks = new Sparks(worldScene); this.sparks.compile(renderer, worldScene, player.cam); this.freeze = 0; this.hit = null;      // hit: first thing touched by the current cut
     this.update(0); renderer.compile(worldScene, player.cam);
     rig.traverse(o => { for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (o.material?.[k]) renderer.initTexture(o.material[k]); if (o.isMesh && !o.visible) { o.visible = true; renderer.compile(worldScene, player.cam); o.visible = false; } });      // no stall on the first cut
@@ -93,11 +97,20 @@ export class Weapon {
     root.position.copy(this.rest.p); root.quaternion.copy(this.rest.q); this.hands.forEach(({ hold }, i) => { const y = i ? arm.info.second : arm.info.hand; if (y === undefined) hold.removeFromParent(); else { root.add(hold); hold.position.y = y; } }); this.t = Infinity; this.next = 0; this.queued = false; this.freeze = 0; this.drawn = 0;
   }
 
+  /** Sword in the hanging left hand: its place and turn in the frame of `root`. Between cuts it is there, and a cut returns to it. */
+  hang(p, q, root) {
+    const { rest, rig, sword } = this; rest.p.copy(rig.worldToLocal(root.localToWorld(p))); rest.q.copy(rig.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(root.getWorldQuaternion(new THREE.Quaternion())).multiply(q)); if (this.t < this.cut.end) return;
+    sword.position.copy(rest.p); sword.quaternion.copy(rest.q); sword.updateMatrixWorld(true);
+  }
+
+  /** How firmly the right hand has the hilt, 0 to 1: always, unless the sword hangs from the left hand. */
+  grasp() { const { t, cut } = this; return !this.hangs ? 1 : t < cut.end ? smooth(clamp(t / GRAB)) * (1 - smooth(clamp((t - cut.end + .2) / .2))) : 0; }
+
   /** End every effect. */
   calm() { for (const s of this.skills) s.stop(); this.player.rush = 0; this.player.rooted = false; }
 
   /** How the held weapon rests between cuts. */
-  carry() { this.shut = this.rest = this.both ? CARRY_BOTH : CARRY; this.wide = this.held.folds && SHADE; this.fold(); }
+  carry() { this.hangs = !!this.held.info.left; this.stow = this.drew = 0; this.kept = false; this.shut = this.rest = this.hangs ? { p: V(-.30, -.90, -.10), q: facing(V(-.1, -.72, -.68), V(0, -.7, .7)) } : CARRY; this.wide = this.held.folds && SHADE; this.fold(); }
 
   /** Weapon pose t seconds into the current cut. */
   at(t, p, q) {
@@ -105,7 +118,7 @@ export class Weapon {
       const { info } = this.held, k = smooth(clamp(t / SLASH.into)), b = smooth(clamp((t - SLASH.back) / (SLASH.end - SLASH.back))); this.track(this.beat(t), p, q, [info.hand + .05, info.second + .05]);
       if (k < 1) { p.lerp(this.from.p, 1 - k); q.slerp(this.from.q, 1 - k); } if (b) { p.lerp(this.rest.p, b); q.slerp(this.rest.q, b); } return;
     }
-    poseAt(t, this.cut, this.from, p, q, this.rest); if (!this.cut.pose) { p.z *= .9; if (this.both) p.x *= .55; const l = p.sub(JOINT).length(); if (l > ARM) p.multiplyScalar(ARM / l); p.add(JOINT); } else { const l = this.lunge(t); p.y -= LUNGE.down * l; p.z -= LUNGE.fore * l; }
+    poseAt(t, this.cut, this.from, p, q, this.rest); if (!this.cut.pose) { p.z *= .9; if (this.both) p.x *= .55; const l = p.sub(JOINT).length(); if (l > ARM) p.multiplyScalar(ARM / l); p.add(JOINT); if (this.both && this.reach) this.reach(p, q, [this.held.info.hand + .05, this.held.info.second + .05]); } else { const l = this.lunge(t); p.y -= LUNGE.down * l; p.z -= LUNGE.fore * l; }
   }
 
   /** The great slash: how far through its clip, 0 to 1, and how much of the figure's pose it takes. */
@@ -135,6 +148,7 @@ export class Weapon {
     addEventListener('keydown', e => { if (e.code !== 'KeyZ' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); this.cast(); });
     addEventListener('keydown', e => { if (e.code !== 'KeyX' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); this.cast(true); });
     addEventListener('keydown', e => { if (e.code !== 'KeyR' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); this.slash(); });
+    addEventListener('keydown', e => { if (e.code !== 'KeyV' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || this.sheathed || !this.hangs) return; e.preventDefault(); this.kept = !this.kept; });
     // The click that captures the mouse is not a cut. Without capture, a click that did not turn the view is.
     const locked = () => document.pointerLockElement === dom; let moved = Infinity;
     dom.addEventListener('mousedown', e => { if (e.button) return; moved = 0; if (locked()) this.attack(); });
@@ -144,7 +158,7 @@ export class Weapon {
 
   /** Begins the great slash, for a weapon that has it: on the ground, the way the figure faces. */
   slash() {
-    const { player: p } = this; if (this.sheathed || !this.held.info.slash || !p.grounded || p.low || this.skills.some(s => s.playing) || this.t < this.cut.back || this.drawn < DRAW) return; this.next = 0; this.begin(SLASH, true); p.rooted = true;
+    const { player: p } = this; if (this.sheathed || !this.held.info.slash || !p.grounded || p.low || this.skills.some(s => s.playing) || this.t < this.cut.back || this.drawn < DRAW) return; this.next = 0; this.begin(SLASH, true); p.rooted = true; this.wave = 0; this.turns = this.aim(SLASH_VIEW);
   }
 
   attack() {
@@ -161,18 +175,21 @@ export class Weapon {
   get facing() { return this.eye.rotation.y; }
   loose() { return this.cut === DASH ? 0 : this.lunge(); }
 
+  /** Where the camera goes for a skill: the nearest of the four places its picture was made for. Returns the quarter turns from behind the figure. */
+  aim({ side }) { const quarter = Math.round((this.player.yaw - this.facing - side) / (Math.PI / 2)); this.round = this.facing + side + quarter * Math.PI / 2; return (quarter % 4 + 4) % 4; }
+
   /** A skill, for a weapon that has it; an umbrella would have to be closed. */
   cast(dash = false) {
     const a = this.held; if (this.sheathed || a.info.skill !== (dash ? 'dash' : 'cut') || a.opened || a.goal || this.skills.some(s => s.playing) || this.t < this.cut.back || this.drawn < DRAW) return;
     if (this.t > this.cut.end + PAUSE) this.next = 0;
     // Let loose the way the figure faces, from wherever it is looked at
-    const { side } = (dash ? DASH : SKILL).view, quarter = Math.round((this.player.yaw - this.facing - side) / (Math.PI / 2)), turns = (quarter % 4 + 4) % 4; this.round = this.facing + side + quarter * Math.PI / 2;
+    const turns = this.aim((dash ? DASH : SKILL).view);
     if (dash) { this.begin(DASH, true); this.gust.start(this.player.pos, DASH.strike, undefined, turns); this.gust.shift.set(0, 0, 0); this.gone = false; this.player.dash(RUNUP.speed, RUNUP.time + .05, this.facing); return; }
     this.begin(SKILL, true); this.skill.start(this.player.pos, RAISE, [SWING, SWING / SPIN], turns);
   }
 
   begin(cut, skill = false) {
-    this.from.p.copy(this.sword.position); this.from.q.copy(this.sword.quaternion); this.t = 0; this.queued = false; this.cut = cut; this.casting = skill;
+    this.drew = this.stow; this.stow = 0; this.kept = false; this.from.p.copy(this.sword.position); this.from.q.copy(this.sword.quaternion); this.t = 0; this.queued = false; this.cut = cut; this.casting = skill;
     this.hit = null; this.lastSpark = -1; this.lastTip = null; this.blow = -1; this.player.rooted = false; this.targets.prepare(this.player.pos.x, this.player.pos.z);
   }
 
@@ -202,6 +219,11 @@ export class Weapon {
     if (this.queued && this.t >= this.cut.back) { this.at(this.cut.back, this.sword.position, this.sword.quaternion); this.attack(); }
     if (this.cut === DASH && !this.gone && this.t >= DASH.strike) { this.gone = true; this.player.dash(RUSH.speed, RUSH.time, this.facing); }
     const { player, rig, sword } = this;
+    // Running, or when V was pressed (kept), the sword is at the waist; a cut takes it straight from there
+    if (this.hangs && this.t >= this.cut.end) this.stow = (player.running || this.kept) && !this.sheathed ? Math.min(1, this.stow + whole / STOW) : Math.max(0, this.stow - whole / UNSTOW);
+    player.armed = this.hangs && !this.sheathed && this.stow < STOWED && this.t >= this.cut.end;
+    if (this.cut.clip && this.wave < WAVES.length && this.t >= WAVES[this.wave].at && this.t < SLASH.end) { const w = this.waves[this.wave], a = this.facing, { size, slope } = WAVES[this.wave++]; w.size = size; w.start(player.pos, 0, undefined, this.turns, V(-slope * Math.cos(a), 1, slope * Math.sin(a)).normalize()); }
+    for (const w of this.waves) if (w.playing && w.t > CARRIED && w.figure === player.pos) w.figure = { ...player.pos };
     if (player.rooted) { if (this.cut.clip && this.t < SLASH.back) { if (whole > 0) player.dash((this.freeze > 0 ? 0 : this.stride(this.beat(this.t + whole)) - this.stride(this.beat())) / whole, .1, this.facing); this.targets.prepare(player.pos.x, player.pos.z); } else { player.rooted = false; player.rush = 0; } }      // the ground its steps cover by the next frame
     if (this.t < this.cut.end) this.at(this.t, sword.position, sword.quaternion); else { this.drawn = Math.min(DRAW, this.drawn + dt); sword.position.copy(this.rest.p); sword.position.y -= .5 * (1 - this.drawn / DRAW) ** 3; sword.quaternion.copy(this.rest.q); }
     for (const h of this.both ? this.hands : [this.hands[0]]) this.wield(h, dt);
@@ -218,7 +240,7 @@ export class Weapon {
 
   /** Turn a hand around the hilt towards its elbow. */
   wield({ side, hold, hand }, dt) {
-    const e = ELBOW.clone(); e.x *= side; e.sub(this.sword.position).applyQuaternion(turn.copy(this.sword.quaternion).invert()).sub(hold.position); e.x *= side; const most = this.cut.clip && this.t < SLASH.end ? 0 : this.both ? FIRM + (ROLL - FIRM) * this.loose() : ROLL, aim = Math.max(-most, Math.min(most, Math.atan2(e.x - WRIST.x, e.z - WRIST.z)));
+    const e = ELBOW.clone(); e.x *= side; e.sub(this.sword.position).applyQuaternion(turn.copy(this.sword.quaternion).invert()).sub(hold.position); e.x *= side; const most = this.cut.clip && this.t < SLASH.end || this.hangs && this.t >= this.cut.end ? 0 : this.both ? FIRM + (ROLL - FIRM) * this.loose() : ROLL, aim = Math.max(-most, Math.min(most, Math.atan2(e.x - WRIST.x, e.z - WRIST.z)));
     hand.rotation.y += (aim - hand.rotation.y) * (1 - Math.exp(-dt * 22));
   }
 }

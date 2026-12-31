@@ -1,9 +1,9 @@
 """Mixamo clips to the game: public/assets/moves.json, numbers only (no mesh, no textures), so any Mixamo character can supply them.
 Usage: blender -b -P tools/moves.py -- [folder of the FBX files] [output file]
-Per frame (49 numbers), in the figure's frame (right +X, up +Y, ahead -Z), as src/moves.js reads them:
+Per frame (55 numbers), in the figure's frame (right +X, up +Y, ahead -Z), as src/moves.js reads them:
   0 hips xyz (up: from the ankles' height at rest)  3 ankles right, left xyz (up: from their height at rest)  9 knees right, left xyz, out of the line hip-ankle
-  15 left wrist xyz from the shoulder  18 left elbow xyz, out of the line shoulder-wrist
-  21 turns away from rest, xyzw: pelvis, chest, head, feet right, left, toes right, left.  Legs are measured in lengths of a leg, arms in lengths of an arm.
+  15 left wrist xyz from the shoulder  18 left elbow xyz, out of the line shoulder-wrist  21, 24 the same for the right arm
+  27 turns away from rest, xyzw: pelvis, chest, head, feet right, left, toes right, left.  Legs are measured in lengths of a leg, arms in lengths of an arm.
 The slash also has `path`, how far ahead the figure has gone, in lengths of a leg, and `sword`: the middle of the hands from the middle of the shoulders, in lengths of an arm, and the turn of a sword (blade +Y, edge -Z)."""
 import bpy, sys, os, json
 from mathutils import Vector, Quaternion, Matrix
@@ -32,7 +32,7 @@ for name, (file, a, b, step, loop, start) in CLIPS.items():
         hips = at('Hips') - move; row = [hips.x / leg, (hips.y - ankle) / leg, hips.z / leg]
         for k in ('Right', 'Left'): v = at(k + 'Foot') - move; row += [v.x / leg, (v.y - ankle) / leg, v.z / leg]
         for k in ('Right', 'Left'): row += [c / leg for c in off(at(k + 'UpLeg'), at(k + 'Leg'), at(k + 'Foot'))]
-        row += [c / reach for c in at('LeftHand') - at('LeftArm')] + [c / reach for c in off(at('LeftArm'), at('LeftForeArm'), at('LeftHand'))]
+        for k in ('Left', 'Right'): row += [c / reach for c in at(k + 'Hand') - at(k + 'Arm')] + [c / reach for c in off(at(k + 'Arm'), at(k + 'ForeArm'), at(k + 'Hand'))]
         for n in ('Hips', 'Spine2', 'Head', 'RightFoot', 'LeftFoot', 'RightToeBase', 'LeftToeBase'): row += turned(n)
         frames.append([round(v, 4) for v in row])
     if name in ('walk', 'run'):      # the hips' mean place over a cycle is the figure's own

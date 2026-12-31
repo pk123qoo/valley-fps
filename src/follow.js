@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 const FAR = 3, NEAR = 1, SIDE = .42, UP = 1.52, GAP = .22;      // distance behind the figure; closer than NEAR it is hidden; shift to the right, height looked at, and room kept to walls
 /** While a skill plays: the view its picture was made for (tools/slashfx/make.mjs): height looked at, angle down, distance; side: how far round to the figure's right it goes, so the lunge is seen along its length. That is for a camera behind the figure; from elsewhere it goes to the same place a quarter, half or three quarters of a turn further, whichever is nearest. */
-export const SKILL_VIEW = { up: 1.1, down: .5, far: 3.6, side: .6 }, DASH_VIEW = { up: 1.1, down: .42, far: 5.4, side: 0 };
+export const SKILL_VIEW = { up: 1.1, down: .5, far: 3.6, side: .6 }, DASH_VIEW = { up: 1.1, down: .42, far: 5.4, side: 0 }, SLASH_VIEW = { up: 1.1, down: .42, far: 3.75, side: 0 };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), mix = (a, b, t) => a + (b - a) * t;
 
 /** The camera that draws the game: it hangs behind the figure. `head` is the player's own eye, which gives the direction and the field of view. */

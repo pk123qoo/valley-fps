@@ -11,10 +11,11 @@
 | 開傘 / 收傘 | F(拿傘槍時;武器庫裡也能按 F 試看)。撐開是整個傘面打開,收傘時傘面自然垂下,比照片再窄一點 |
 | 技能:雷電斬 | Z,往人物面對的方向放出;角色先收刀,左腳跨出的同時開始揮,身體往前探,手把刀由左往右揮過身前(身體不轉),雷電順勢繞過身後成一整圈;只有拿太刀時才會放出(哪些武器能放,看 `src/weapons.js` 的 `skill`);特效播完(約 1.5 秒)才能再放 |
 | 技能:雷電衝刺 | X,拿傘槍而且完全收傘時,往人物面對的方向先跑 3 公尺,再放出雷電衝刺約 3.5 公尺,雷電從傘尖往左後、右後兩側延伸;碰到牆會停 |
-| 大劍三連斬 | R,只有拿太刀時;往人物面對的方向連斬三刀,同時往前踏約 3 公尺(約 2.8 秒,途中不能轉向或跳躍);碰到牆會停 |
+| 大劍三連斬 | R,只有拿太刀時;往人物面對的方向連斬三刀,每刀帶出一道水浪(slashfx 的 Water Sweep,第三刀是 Water Rising),同時往前踏約 3 公尺(約 2.8 秒,途中不能轉向或跳躍);碰到牆會停 |
+| 收刀 / 拔刀 | V,只有拿太刀時;收到右腰會一直掛著,再按一次 V 或直接攻擊就會拔出來 |
 | 騎車 | 靠近速克達或腳踏車按 E 上車,再按 E 停車並下車;W 前進、S 煞車與倒退、A D 轉彎、空白鍵煞車、Shift 腳踏車加速;騎車時不能揮刀 |
 | 開關大地圖 | M |
-| 走路 / 跑步 | 直接移動是走路(每秒 1.8 公尺),按住 Shift 是跑步(每秒 7.6 公尺,四個方向都可以) |
+| 走路 / 跑步 | 直接移動是走路(每秒 1.8 公尺),按住 Shift 是跑步(每秒 7.6 公尺,四個方向都可以);拿太刀時會先把刀收到右腰再跑,停止跑步後再拔出來,跑步中揮砍會直接從腰間拔刀 |
 | 跳躍 / 蹲下 | 空白鍵 / C |
 
 - `tools/blender/layout.py`:地形高度、河流、道路、樹木位置。換成真實高程資料時改 `raw_height()`。
@@ -30,13 +31,14 @@
 - `src/body.js`:把這些動作套到 Mixamo 骨架上,包含手指握武器。
 - `tools/hero.py`:把 Mixamo 下載的 FBX(要選 With Skin)轉成 `public/assets/hero.glb` 和 `hero-*.webp`。換別的 Mixamo 角色時執行 `blender -b -P tools/hero.py -- "檔名.fbx"`,再依印出的骨頭高度調 `src/hero.js` 開頭的 `HIP`、`ANKLE`、`SHOULDER`。目前是 Mixamo 的 Maria(`Start Walking.fbx`),使用條件依 Adobe Mixamo 的規定。
 - `src/follow.js`:第三人稱鏡頭。距離、左右偏移、高度改第一行常數;放技能時的鏡頭改 `SKILL_VIEW`(`side` 是往右後方偏多少,可自由改;其他要和 `tools/slashfx/make.mjs` 的 `SEEN` 配合)。遇到牆和地面會自動靠近,太近時不畫人物。
-- `src/weapon.js`:持刀與揮砍動作,所有武器共用。雙手握的武器(太刀)在 `src/weapons.js` 用 `hand`、`second` 設定右手和左手在刀柄上的位置;平常拿刀的姿勢改 `CARRY`(雙手是 `CARRY_BOTH`),撐傘改 `SHADE`,大劍三連斬的速度改 `RATE`,砍中的時段改 `HITS`,技能的手臂動作改 `SWEEP`,身體前傾的時間和手的位置改 `LUNGE`。刀光顏色、寬度、時間改 `TRAIL`,動作時間改第一行常數,揮砍順序與方向改 `CUTS`。
+- `src/weapon.js`:持刀與揮砍動作,所有武器共用。雙手握的武器(太刀)在 `src/weapons.js` 用 `hand`、`second` 設定右手和左手在刀柄上的位置;平常拿刀的姿勢改 `CARRY`(太刀平常是左手拿著垂在身旁、刀尖朝地,揮砍時右手才握上來;垂下的姿勢改 `src/hero.js` 的 `HANG`,收到右腰的位置和動作改 `STOW`,收刀和拔刀的秒數改 `src/weapon.js` 的 `STOW`、`UNSTOW`),撐傘改 `SHADE`,大劍三連斬的速度改 `RATE`,砍中的時段改 `HITS`,水浪出現的時間和大小改 `WAVES`,技能的手臂動作改 `SWEEP`,身體前傾的時間和手的位置改 `LUNGE`。刀光顏色、寬度、時間改 `TRAIL`,動作時間改第一行常數,揮砍順序與方向改 `CUTS`。
 - `src/hits.js`、`src/sparks.js`:砍中判定(建築、車輛、樹幹、岩石、地面)與各材質的火花。
 - `src/vfx/`:刀光與粒子模組,取自 [img2threejs](https://github.com/img2threejs/img2threejs) 2.6.0(1f038f8),未修改,Apache-2.0,授權見 `src/vfx/LICENSE`。
 - `src/models/cleaver.js`:照圖片做的大刀,純程式碼建模,可在武器庫選用。開發時也能開 `http://localhost:5173/cleaver.html` 單獨觀看。形狀改檔案開頭的描點,單位是原圖像素。
 - `src/models/fold.js`:傘槍的開合,兩把共用,模型檔本身不變。撐開的弧度改 `SPREAD`,收傘的寬窄改 `SHUT`(越小越窄);撐開時拿的姿勢改 `src/weapon.js` 裡的 `SHADE`,速度改 `src/weapon.js` 裡的 `FOLD`。
 - `src/models/umbrella.js`:照圖片做的傘槍,純程式碼建模,可在武器庫選用。開發時也能開 `http://localhost:5173/umbrella.html` 單獨觀看。形狀改檔案開頭的數字,單位是原圖像素;拿的姿勢改 `src/weapon.js` 裡的 `CARRY`。
 - `src/skill.js`:太刀技能的特效播放,圖是 `public/assets/skill0`～`skill3.png` 和 `skill.json`。衝刺(X)的是 `dash0`～`dash3.png`、`dash.json`;0～3 是從人物背後、右、前、左看的四組圖,依鏡頭位置選用。由 `node tools/slashfx/make.mjs skill` 或 `dash` 產生(約半分鐘),不用安裝 Rust;顏色和材質改 `tools/slashfx/lightning.toml`,揮砍路線和時間改 `tools/slashfx/spin.toml`,衝刺改 `dash.toml`(速度和秒數在 `src/weapon.js` 的 `RUSH`,前面的助跑是 `RUNUP`)(這兩個檔和網頁版顯示的設定同格式,可直接貼上;遊戲裡左右鏡像播放,所以由右往左的路線會變成由左往右),灰煙濃淡改 `src/skill.js` 的 `SMOKE`,大小改 `src/skill.js` 的 `EFFECTS`,拍攝角度和畫面範圍改 `make.mjs` 的 `SEEN`、`VIEW`,刀的動作改 `src/weapon.js` 的 `SWEEP`,揮擊秒數改 `SPIN`(越大越慢,特效會自動配合),`SWING` 要和 `spin.toml` 的 `swing` 一致。產生器 `slashfx.wasm` 取自 [slashfx](https://github.com/KanghyuckMoon/slashfx) 的網頁版,MIT,授權見 `tools/slashfx/LICENSE`。
+- 大劍三連斬的水浪:圖是 `public/assets/water1*.png`(第一刀)、`water2*.png`(第二刀)、`water3*.png`(第三刀,slashfx 的 Water Rising),由 `node tools/slashfx/make.mjs water1`、`water2`、`water3` 產生(各約 1 分半)。材質改 `tools/slashfx/water.toml`,路線改 `water1.toml`、`water2.toml`、`water3.toml`;播放大小改 `src/weapon.js` 的 `WAVES`,鏡頭改 `src/follow.js` 的 `SLASH_VIEW`(要和 `make.mjs` 的 `SEEN` 配合)。
 - `src/vehicles.js`:速克達、腳踏車、堆高機的擺放、顯示、影子和上下車。位置和方向改 `PARKED`,碰撞範圍改 `SOLID`,原廠模型的顯示距離改 `FULL`。
 - `src/people.js`、`src/walker.js`:過橋後紅色車子旁的路人。`people.js` 負責模型、動作和影子,`walker.js` 負責走路、停留、讓路。路線和停留秒數改 `PEOPLE` 裡的 `round`(x、z、秒、停留時看向的位置)。
 - `public/assets/people/`:路人模型與動作,來自 [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox)(MIT,授權見 `LICENSE.txt`,公開作品時請一起保留)。由 `tools/people.py` 轉檔,保留每一個面;貼圖用 `tools/vehicles-ktx2.mjs` 壓縮。要再加人物:下載該人物的 fbx 和 tga,轉檔後在 `PEOPLE` 加一筆;女性人物要另外轉女性動作。

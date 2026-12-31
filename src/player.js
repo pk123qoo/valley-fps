@@ -6,7 +6,7 @@ const EYE = 1.68, EYE_LOW = 1.05;
 export class Player {
   constructor(world, camera, dom) {
     this.field = world.field; this.map = world.map; this.col = new Colliders(world.map); this.cam = camera; this.dom = dom;
-    this.pos = { x: 0, y: 0, z: 0 }; this.vel = { x: 0, y: 0, z: 0 }; this.yaw = 0; this.pitch = 0; this.eye = EYE; this.grounded = false; this.lift = 0; this.bob = 0; this.keys = new Set(); this.sensitivity = 0.0021; this.rush = 0; this.rushing = 0; this.rooted = false;
+    this.pos = { x: 0, y: 0, z: 0 }; this.vel = { x: 0, y: 0, z: 0 }; this.yaw = 0; this.pitch = 0; this.eye = EYE; this.grounded = false; this.lift = 0; this.bob = 0; this.keys = new Set(); this.sensitivity = 0.0021; this.rush = 0; this.rushing = 0; this.rooted = false; this.armed = false;      // armed: a sword has to be put away before it runs
     camera.rotation.order = 'YXZ'; this.bind();
   }
 
@@ -43,7 +43,7 @@ export class Player {
     const k = this.keys, p = this.pos, v = this.vel; let f = k.has('KeyW') - k.has('KeyS'), s = k.has('KeyD') - k.has('KeyA'); const l = Math.hypot(f, s) || 1; f /= l; s /= l;
     const low = k.has('KeyC') || this.col.ceiling(p.x, p.z, R * .8, p.y + .9) < p.y + 1.8; this.low = low; const height = low ? 1.2 : 1.8;
     const depth = this.map.water - p.y, wade = 1 - .55 * Math.max(0, Math.min(1, depth / 1.1)); const running = (k.has('ShiftLeft') || k.has('ShiftRight')) && (f || s) && !low; this.running = running;
-    const speed = (low ? CROUCH : running ? RUN : WALK) * wade, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), rush = this.rush > 0, fast = this.rushing * wade, tx = rush ? this.rushX * fast : (-sy * f + cy * s) * speed, tz = rush ? this.rushZ * fast : (-cy * f - sy * s) * speed; this.rush -= dt;
+    const speed = (low ? CROUCH : running && !(this.armed && Math.hypot(v.x, v.z) < WALK + 1) ? RUN : WALK) * wade, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), rush = this.rush > 0, fast = this.rushing * wade, tx = rush ? this.rushX * fast : (-sy * f + cy * s) * speed, tz = rush ? this.rushZ * fast : (-cy * f - sy * s) * speed; this.rush -= dt;
     const a = this.rooted && rush ? 1 : 1 - Math.exp(-dt * (rush ? 40 : this.grounded ? 12 : 2.5)); v.x += (tx - v.x) * a; v.z += (tz - v.z) * a;
     if (k.has('Space') && this.grounded && !low && !this.rooted) { v.y = JUMP * (depth > .6 ? .6 : 1); this.grounded = false; }
 

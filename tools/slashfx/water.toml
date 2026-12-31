@@ -1,0 +1,17 @@
+# 大劍三連斬(R)的材質(water,slashfx 原設定)
+# A breaking wave.
+name = "water"
+[traits]
+solidity = 0.0
+fluidity = 1.0
+energy = 0.1
+weight = 0.85
+sharpness = 0.3
+glow = 0.45
+turbulence = 0.5
+[colours]
+body = ["#4cd6dc", "#5cdfe0", "#48c8e2"]
+dark = "#122c70"
+edge = "#8ce8f0"
+core = "#e2ffff"
+floor = "#2ab4cc"

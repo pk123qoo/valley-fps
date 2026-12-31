@@ -1,6 +1,6 @@
-// Motion clips as plain numbers (public/assets/moves.json, made by tools/moves.py): where hips, feet and the free hand go, and how pelvis, chest, head and feet are turned. src/hero.js mixes them.
-const TURNS = 21, WIDTH = 49;      // from TURNS on: quaternions
-export const HIPS = 0, FEET = 3, KNEES = 9, WRIST = 15, ELBOW = 18, PELVIS = 21, CHEST = 25, HEAD = 29, SOLES = 33, TOES = 41;
+// Motion clips as plain numbers (public/assets/moves.json, made by tools/moves.py): where hips, feet and free hands go, and how pelvis, chest, head and feet are turned. src/hero.js mixes them.
+const TURNS = 27, WIDTH = 55;      // from TURNS on: quaternions
+export const HIPS = 0, FEET = 3, KNEES = 9, WRIST = [21, 15], ELBOW = [24, 18], PELVIS = 27, CHEST = 31, HEAD = 35, SOLES = 39, TOES = 47;      // WRIST, ELBOW: right, left
 
 /** Mix frame b into frame a, t from 0 to 1. */
 export function blend(a, b, t) {
