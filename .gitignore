@@ -6,6 +6,7 @@ tools/blender/__pycache__/
 # Raw downloaded assets and personal files: not needed by the game, not for a public repo
 Bestiary*/
 peoplemodel/
+othermodel/
 /Start Walking.fbx
 .claude/
 /GitHub工具整理.md

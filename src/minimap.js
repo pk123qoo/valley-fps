@@ -1,4 +1,5 @@
-import { CREDIT } from './vehicles.js';
+import { CREDIT as VEHICLES } from './vehicles.js';
+import { CREDIT as CARS } from './cars.js';
 const SIZE = 208, RANGE = 62;        // CSS pixels across, metres from the player to the edge
 const SPAN = .7;                      // part of the playable area's length that the large map shows along the screen's shorter side
 const PX = 5;                         // map pixels per metre in the prerendered sheet
@@ -64,7 +65,7 @@ export class Minimap {
     const text = (t, x, y, px, col = '#fff') => { c.font = `600 ${px}px system-ui, "Microsoft JhengHei", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
     text('北', W / 2, 22, 20, '#ff6a52'); text('南', W / 2, H - 22, 17); text('東', W - 22, H / 2, 17); text('西', 22, H / 2, 17);
     // Licence of the parked vehicles asks for this to be visible
-    c.font = '12px system-ui, "Microsoft JhengHei", sans-serif'; c.textAlign = 'left'; c.lineWidth = 3; CREDIT.forEach((t, i) => { const y = H - 14 - (CREDIT.length - 1 - i) * 17; c.strokeText(t, 14, y); c.fillStyle = 'rgba(255,255,255,.85)'; c.fillText(t, 14, y); });
+    c.font = '12px system-ui, "Microsoft JhengHei", sans-serif'; c.textAlign = 'left'; c.lineWidth = 3; const CREDIT = [...VEHICLES, ...CARS]; CREDIT.forEach((t, i) => { const y = H - 14 - (CREDIT.length - 1 - i) * 17; c.strokeText(t, 14, y); c.fillStyle = 'rgba(255,255,255,.85)'; c.fillText(t, 14, y); });
 
     c.save(); c.translate(X(pos.x), Y(pos.z)); c.rotate(-yaw);
     const g = c.createRadialGradient(0, 0, 6, 0, 0, 80); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 80, -Math.PI / 2 - .75, -Math.PI / 2 + .75); c.fill();

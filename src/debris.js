@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // What comes off a wreck. Panels and shards are rigid bodies that hit the ground with their own corners, so they tumble, slide and come to rest by themselves; chips are too small for that and only bounce.
-export const LIMIT = { panels: 26, shards: 48, chips: 420 };
+export const LIMIT = { panels: 44, shards: 60, chips: 480 };
 const STEP = 1 / 120, GRAVITY = 9.81, BOUNCE = .22, GRIP = .55, ROAD = .045;      // seconds per step; part of the speed kept in a bounce; friction; how far the asphalt lies over the terrain
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), any = (a, b) => a + Math.random() * (b - a);
 const ONE = V(1, 1, 1), HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);

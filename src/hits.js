@@ -33,7 +33,7 @@ export class Hittables {
   constructor(world) {
     this.wrecks = world.wrecks; const cars = world.wrecks?.cars || [];
     this.field = world.field; this.map = world.map; this.movers = [...world.vehicles?.list || [], ...cars]; this.near = []; this.still = new Triangles(); this.ray = new THREE.Ray();
-    world.solids.updateMatrixWorld(true); world.solids.traverse(o => { if (o.isMesh && !(cars.length && o.userData.kind?.startsWith('car_'))) this.still.add(o.geometry, o.matrixWorld, o.userData.kind); });
+    world.solids.updateMatrixWorld(true); world.solids.traverse(o => { if (o.isMesh) this.still.add(o.geometry, o.matrixWorld, o.userData.kind); });
     this.local = { ray: new THREE.Ray(), a: V(), b: V(), m: new THREE.Matrix4() };
   }
 

@@ -7,6 +7,7 @@ import { Hero } from './hero.js';
 import { Follow } from './follow.js';
 import { Rays } from './rays.js';
 import { Arsenal } from './arsenal.js';
+import { Touch } from './touch.js';
 import './arsenal.css';
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -32,7 +33,7 @@ weapon = await Weapon.load(renderer, world, player, scene);
 const rays = new Rays(renderer, world, camera), draw = () => { rays.render(scene, performance.now() / 1000); };      // edges are smoothed in the picture the beams are added to
 world.vehicles.attach(player, weapon); world.people.attach(player, world.vehicles, camera, scene); world.wrecks.attach(player);
 const hero = await Hero.load(renderer, world, player), follow = new Follow(camera, head, player, world, weapon, hero); weapon.track = (...a) => hero.sword(...a); weapon.reach = (...a) => hero.reach(...a); weapon.stride = x => hero.moves.path(x) * (hero.body.leg[0] + hero.body.leg[1]); world.mirror.hide.push(hero.floor); world.casting.hide.push(hero.root);
-arsenal = new Arsenal(renderer, weapon, player, draw);
+arsenal = new Arsenal(renderer, weapon, player, draw); const touch = new Touch(player, weapon);
 
 const figure = dt => { hero.move(dt, weapon); weapon.update(dt); hero.pose(dt, weapon); follow.update(dt); weapon.place(camera); world.wrecks.update(dt, camera.position); world.ripples.gather(dt, player, world.vehicles, weapon); world.ripples.update(dt, player.pos); rays.update(dt, player.col); };
 world.wrecks.warm(draw);
@@ -41,7 +42,7 @@ const stats = { ms: 0, get ratio() { return ratio; }, adaptive: true };
 renderer.setAnimationLoop(now => {
   const raw = Math.max(.001, (now - last) / 1000); last = now;      // the first frame can carry a time before `last`
   if (arsenal.open) { arsenal.update(Math.min(raw, .1)); rays.open(); arsenal.render(); rays.close(0); sum = frames = 0; return; }      // the game waits
-  if (!world.vehicles.riding) player.update(raw); world.vehicles.update(raw); world.people.update(raw); figure(Math.min(raw, .1)); world.update(now / 1000, camera); draw(); minimap.update(player);
+  if (!world.vehicles.riding) player.update(raw); world.vehicles.update(raw); world.people.update(raw); figure(Math.min(raw, .1)); world.update(now / 1000, camera); draw(); minimap.update(player); touch.update();
   if (raw < .25) { sum += raw; frames++; }
   if (sum > 1) {
     stats.ms = sum / frames * 1000; sum = frames = 0;
@@ -54,4 +55,4 @@ renderer.setAnimationLoop(now => {
     else if (stats.ms < 17.2 && ratio < maxRatio && now > (stats.hold || 0)) { ratio = Math.min(maxRatio, ratio + .05); resize(); }
   }
 });
-if (import.meta.env.DEV) window.__game = { player, weapon, arsenal, minimap, world, renderer, scene, camera, stats, hero, follow, figure, rays, draw };
+if (import.meta.env.DEV) window.__game = { player, weapon, arsenal, minimap, world, renderer, scene, camera, stats, hero, follow, figure, rays, draw, touch };

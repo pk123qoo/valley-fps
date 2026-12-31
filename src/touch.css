@@ -1,0 +1,14 @@
+.touch { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.touch[hidden] { display: none; }
+.touch .stick { position: absolute; left: calc(20px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom)); width: clamp(116px, 32vmin, 164px); aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .42); background: radial-gradient(circle, rgba(8, 14, 20, .20) 40%, rgba(8, 14, 20, .46)); touch-action: none; transition: border-color .15s; }
+.touch .stick i { position: absolute; inset: 28%; border-radius: 50%; background: rgba(255, 255, 255, .72); box-shadow: 0 2px 10px rgba(0, 0, 0, .35); pointer-events: none; }
+.touch .stick.run { border-color: #5cdfe0; }
+.touch .stick.run i { background: #aef3f4; }
+.touch .skill { position: absolute; right: calc(26px + env(safe-area-inset-right)); bottom: calc(38px + env(safe-area-inset-bottom)); width: clamp(76px, 21vmin, 106px); aspect-ratio: 1; padding: 0; border-radius: 50%; border: 2px solid #5cdfe0; background: radial-gradient(circle at 50% 35%, rgba(60, 150, 180, .72), rgba(10, 34, 52, .78)); color: #fff; font: 700 clamp(30px, 8.5vmin, 42px)/1 system-ui, sans-serif; touch-action: none; transition: transform .08s, opacity .15s; }
+.touch .skill:active { transform: scale(.92); }
+.touch .skill.off { opacity: .42; }
+.touch .skill:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* The corner at the bottom right belongs to the button now, and nothing can be answered with a key */
+.by-touch .minimap { top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); bottom: auto; }
+.by-touch .ride-hint { display: none; }
+.by-touch .damage { left: calc(14px + env(safe-area-inset-left)); top: calc(14px + env(safe-area-inset-top)); transform: none; box-sizing: border-box; width: min(260px, 60vw); }

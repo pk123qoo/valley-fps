@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import * as S from './shaders.js';
 
 // Smoke and dust: soft puffs that face the camera, all in one draw. The sun lights them from its side; they fade towards the ground instead of being cut by it.
-const MOST = 72, WIND = [.38, .16];      // puffs at once; metres per second along x and z
+const MOST = 110, WIND = [.38, .16];      // puffs at once; metres per second along x and z
 const any = (a, b) => a + Math.random() * (b - a);
 /** tone: colour; size: metres at first and at the end; life: seconds; rise: upward pull; thick: how much it hides. */
 export const PUFFS = {
@@ -10,6 +10,10 @@ export const PUFFS = {
   burst: { tone: [.44, .37, .29], size: [.9, 3.8], life: 3.8, rise: .28, thick: 1.1, drag: 2.0 },
   steam: { tone: [.72, .74, .76], size: [.18, 1.3], life: 2.3, rise: .9, thick: .55, drag: .9 },
   smoke: { tone: [.075, .072, .07], size: [.34, 2.3], life: 3.6, rise: 1.0, thick: 1.0, drag: .7 },
+  // Colours above 1.5 burn: they shine by themselves
+  fire: { tone: [3, 1, .2], size: [.75, 1.5], life: .8, rise: 2.6, thick: 1.6, drag: 1.4 },
+  ball: { tone: [3, 1, .2], size: [1.7, 5.2], life: 1.25, rise: 1.6, thick: 2, drag: 2.8 },
+  soot: { tone: [.05, .047, .045], size: [1.0, 4.6], life: 5.2, rise: 1.5, thick: 1.15, drag: 1.1 },
 };
 
 export class Smoke {

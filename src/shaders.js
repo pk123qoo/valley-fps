@@ -242,41 +242,37 @@ export const sunDepth = {
 };
 
 /**
- * A car that has been hit, and what came off it. aCol: colour and reflectance; aHurt: how far the paint is gone. Whatever has no place in the cars' light map (uv1.x < 0, or LOOSE) is lit by the sun as it turns.
- * Only the outside of the sheet metal is painted.
+ * A car that has been hit, and what came off it. aCol: colour and reflectance; aHurt: how far the paint is gone. LOOSE: lies about somewhere; otherwise it belongs to a car that stands on the shade baked under it, so the light is read from the ground beside it, towards the sun.
  */
 export const wreck = {
   vertexShader: `
-    attribute vec2 uv1; attribute vec4 aCol; attribute float aHurt; varying vec3 vP, vN, vO; varying vec2 vUv1; varying float vD, vHurt; varying vec4 vCol;
+    attribute vec4 aCol; attribute float aHurt; varying vec3 vP, vN, vO; varying float vD, vHurt; varying vec4 vCol;
     void main(){
       vec4 p = vec4(position, 1.); vec3 n = normal; vO = position; vCol = aCol; vHurt = aHurt;
-      #ifdef LOOSE
-        vUv1 = vec2(-1.);
-      #else
-        vUv1 = uv1;
-      #endif
       #ifdef USE_INSTANCING
         p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
       #endif
       vec4 w = modelMatrix * p; vP = w.xyz; vN = mat3(modelMatrix) * n; vec4 mv = viewMatrix * w; vD = length(mv.xyz); gl_Position = projectionMatrix * mv; }`,
   fragmentShader: `
-    uniform vec3 uSun, uSunColor, uSkyColor, uGroundColor; uniform sampler2D uLightMap, uNoise, uLight; varying vec3 vP, vN, vO; varying vec2 vUv1; varying float vD, vHurt; varying vec4 vCol; ${FOG} ${HEIGHT} ${SKY_LOOKUP}
+    uniform vec3 uSun, uSunColor, uSkyColor, uGroundColor; uniform sampler2D uNoise, uLight; varying vec3 vP, vN, vO; varying float vD, vHurt; varying vec4 vCol; ${FOG} ${HEIGHT} ${SKY_LOOKUP}
     void main(){
       vec3 v = normalize(cameraPosition - vP), n = normalize(vN); vec3 base = vCol.rgb; float f0 = vCol.a; if (dot(n, v) < 0.) n = -n;
       float grain = texture2D(uNoise, vO.xy * 1.9 + vO.z * .7).r * .6 + texture2D(uNoise, vO.zy * 7.3 + vO.x * 2.1).r * .4, bare = smoothstep(.42, .62, vHurt * 1.25 - grain * .55 + .12), rub = smoothstep(.02, .45, vHurt) * (1. - bare);
       base = mix(base * (1. - .45 * rub), vec3(.125, .12, .115) * (.45 + grain), bare); f0 = mix(f0 * (1. - .6 * rub), .09, bare);
-      #ifndef USE_INSTANCING
-        if (!gl_FrontFacing) { base = vec3(.05, .05, .053); f0 = .015; }
-      #endif
       vec3 r = reflect(-v, n), l; float F = (f0 + (1. - f0) * pow(1. - max(dot(n, v), 0.), 5.) * step(.001, f0)) * (1. - bare * .5), open, glint;
-      if (vUv1.x >= 0.) { l = texture2D(uLightMap, vUv1).rgb * 2. + ${AMBIENT}; open = smoothstep(.02, .35, l.g); glint = smoothstep(.45, .8, l.g); }
-      else {
-        float h = max(vP.y - heightAt(vP.xz), 0.); vec2 q = vP.xz - uSun.xz / uSun.y * h; vec3 b = texture2D(uLight, vec2(q.x, -q.y) / uSize + .5).rgb * 2.; float sky = clamp(b.g / .37, .3, 1.), lit = smoothstep(.38, .75, b.g); if (vUv1.x < -1.5) { sky = .75; lit = .22; }
-        l = mix(uGroundColor, uSkyColor, n.y * .5 + .5) * sky + ${AMBIENT} + uSunColor * max(dot(n, uSun), 0.) * lit; open = sky; glint = lit;
+      {
+        #ifdef LOOSE
+          float h = max(vP.y - heightAt(vP.xz), 0.), low = 1.; vec2 q = vP.xz - uSun.xz / uSun.y * h;
+        #else
+          float low = mix(.42, 1., smoothstep(0., .6, vO.y)); vec2 q = vP.xz + normalize(uSun.xz) * 2.6;
+        #endif
+        vec3 b = texture2D(uLight, vec2(q.x, -q.y) / uSize + .5).rgb * 2.; float sky = clamp(b.g / .37, .3, 1.), lit = smoothstep(.38, .75, b.g); 
+        l = (mix(uGroundColor, uSkyColor, n.y * .5 + .5) * sky + ${AMBIENT}) * low + uSunColor * max(dot(n, uSun), 0.) * lit; open = sky; glint = lit;
       }
       vec3 env = mix(vec3(.15, .14, .10), mix(vec3(.05, .07, .035), skyAt(normalize(vec3(r.x, max(r.y, .03), r.z))), smoothstep(.08, .30, r.y)), smoothstep(-.06, .04, r.y)) * mix(.18, 1., open);
       env += vec3(1., .92, .78) * pow(max(dot(r, uSun), 0.), mix(260., 40., bare)) * mix(9., 2., bare) * glint;
-      gl_FragColor = vec4(fogged(base * l * (1. - F) + env * F, vD), 1.); ${TAIL}
+      vec3 tint = mix(vec3(1.), base / max(max(base.r, max(base.g, base.b)), .02), smoothstep(.10, .22, f0) * .75);      // metal colours what it mirrors
+      gl_FragColor = vec4(fogged(base * l * (1. - F) + env * F * tint, vD), 1.); ${TAIL}
     }`,
 };
 
@@ -294,9 +290,19 @@ export const smoke = {
       float r = length(vQ); if (r > 1.) discard;
       float a = texture2D(uNoise, vT * .42 + vLook.z * 7. + vLook.y * .05).r, b = texture2D(uNoise, vT * 1.15 - vLook.z * 3. - vLook.y * .09).r, n = a * .65 + b * .35;
       float body = smoothstep(1., .15, r + (n - .5) * 1.1), alpha = body * smoothstep(vLook.y * .42, vLook.y * .42 + .4, n + (1. - r) * .5) * min(vLook.w * 1.25, .96); alpha *= smoothstep(-.02, .32, vUp) * smoothstep(.35, 1.6, vD); if (alpha < .004) discard;
+      if (vTone.r > 1.5) {
+        float heat = clamp(body * 1.25 - vLook.y * 1.05 + (n - .5) * 1.9 + .08, 0., 1.); vec3 c = mix(vec3(.03, .02, .015), mix(vec3(1.15, .16, .008), vec3(2.6, 1.05, .16), smoothstep(.45, .95, heat)), smoothstep(.04, .36, heat));
+        gl_FragColor = vec4(c, min(1., alpha * .8 + smoothstep(.03, .4, heat) * body * vLook.w)); ${TAIL} return;
+      }
       vec3 round = normalize(vSide + vec3(0., .25, 0.) + (n - .5) * .6); float lit = clamp(dot(round, uSun) * .5 + .5, 0., 1.);
       gl_FragColor = vec4(fogged(vTone * (uSkyColor * 1.1 + uSunColor * lit * .75), vD), alpha); ${TAIL}
     }`,
+};
+
+/** Flash of an explosion: light that is only added. */
+export const flash = {
+  vertexShader: `varying vec2 vQ; void main(){ vQ = position.xy * 2.; vec4 mv = modelViewMatrix * vec4(0., 0., 0., 1.); mv.xy += position.xy * length(modelMatrix[0].xyz); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform float uPower; varying vec2 vQ; void main(){ float r = length(vQ), g = pow(max(0., 1. - r), 2.6); gl_FragColor = vec4(vec3(1., .72, .38) * g * uPower + vec3(1., .95, .85) * pow(max(0., 1. - r * 2.2), 2.) * uPower, 1.); }`,
 };
 
 /** Soft dark spot under a loose part. */

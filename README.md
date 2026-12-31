@@ -13,7 +13,8 @@
 | 技能:雷電衝刺 | X,拿傘槍而且完全收傘時,往人物面對的方向先跑 3 公尺,再放出雷電衝刺約 3.5 公尺,雷電從傘尖往左後、右後兩側延伸;碰到牆會停 |
 | 大劍三連斬 | R,只有拿太刀時;往人物面對的方向連斬三刀,每刀帶出一道水浪(slashfx 的 Water Sweep,第三刀是 Water Rising),同時往前踏約 3 公尺(約 2.8 秒,途中不能轉向或跳躍);碰到牆會停 |
 | 收刀 / 拔刀 | V,只有拿太刀時;收到右腰會一直掛著,再按一次 V 或直接攻擊就會拔出來 |
-| 破壞車子 | 用任何武器或技能砍汽車:先凹陷、碎玻璃,再掉零件、冒煙,最後散架;速克達和腳踏車會被砍倒(按 E 會扶起來騎),堆高機只會晃動和掉漆。重新整理網頁就會復原 |
+| 手機 / 平板 | 左下搖桿移動(推到底是跑步),右下 R 是大劍三連斬,手指在其他地方滑動可轉視角;直式、橫式都能玩 |
+| 破壞車子 | 用任何武器或技能砍汽車,畫面上方會顯示損壞百分比:先凹陷、掉零件,25% 冒白煙,50% 冒黑煙,到 80% 就爆炸炸毀;爆炸會把人震開、炸到旁邊的車。速克達和腳踏車會被砍倒(按 E 會扶起來騎),堆高機只會晃動和掉漆。重新整理網頁就會復原 |
 | 騎車 | 靠近速克達或腳踏車按 E 上車,再按 E 停車並下車;W 前進、S 煞車與倒退、A D 轉彎、空白鍵煞車、Shift 腳踏車加速;騎車時不能揮刀 |
 | 開關大地圖 | M |
 | 走路 / 跑步 | 直接移動是走路(每秒 1.8 公尺),按住 Shift 是跑步(每秒 7.6 公尺,四個方向都可以);拿太刀時會先把刀收到右腰再跑,停止跑步後再拔出來,跑步中揮砍會直接從腰間拔刀 |
@@ -22,7 +23,7 @@
 - `tools/blender/layout.py`:地形高度、河流、道路、樹木位置。換成真實高程資料時改 `raw_height()`。
 - `tools/blender/textures.py`、`assets.py`、`bake.py`:貼圖、模型、光影烘焙,輸出到 `public/assets/`。
 - `tools/build-map.ps1`:重建整張地圖(`-Quality low` 可快速預覽)。
-- `tools/blender/cars.py`:車款外形,尺寸依真實車輛側面照片量出。只改車子時,執行 `assets.py`,再跑 `bake.py -- cars high` 和 `bake.py -- carshadows high`,不用重烤整張地圖。
+- `tools/blender/cars.py`(舊車款,遊戲已改用 `car.glb`,現在只用來決定停車位置和地面陰影):車款外形,尺寸依真實車輛側面照片量出。只改車子時,執行 `assets.py`,再跑 `bake.py -- cars high` 和 `bake.py -- carshadows high`,不用重烤整張地圖。
 - `tools/blender/tachi.py`:太刀模型,可單獨執行,輸出 `public/assets/tachi.glb`(加 `-- preview` 會另外算出預覽圖)。
 - `tools/blender/umbrella.py`:傘槍的 Blender 版,輸出 `public/assets/umbrella.glb` 和可用 Blender 打開的 `umbrella.blend`。完整執行約 4 分鐘;加 `-- draft` 約 20 秒,貼圖較粗,而且會蓋掉正式的 glb,看完要再完整執行一次。雕花取自同資料夾的 `umbrella-photo.webp`。單獨觀看:`http://localhost:5173/umbrella.html#blender`。
 - `src/weapons.js`:武器清單。新增武器就在 `WEAPONS` 加一筆,武器庫會自動列出。
@@ -33,9 +34,12 @@
 - `tools/hero.py`:把 Mixamo 下載的 FBX(要選 With Skin)轉成 `public/assets/hero.glb` 和 `hero-*.webp`。換別的 Mixamo 角色時執行 `blender -b -P tools/hero.py -- "檔名.fbx"`,再依印出的骨頭高度調 `src/hero.js` 開頭的 `HIP`、`ANKLE`、`SHOULDER`。目前是 Mixamo 的 Maria(`Start Walking.fbx`),使用條件依 Adobe Mixamo 的規定。
 - `src/follow.js`:第三人稱鏡頭。距離、左右偏移、高度改第一行常數;放技能時的鏡頭改 `SKILL_VIEW`(`side` 是往右後方偏多少,可自由改;其他要和 `tools/slashfx/make.mjs` 的 `SEEN` 配合)。遇到牆和地面會自動靠近,太近時不畫人物。
 - `src/weapon.js`:持刀與揮砍動作,所有武器共用。雙手握的武器(太刀)在 `src/weapons.js` 用 `hand`、`second` 設定右手和左手在刀柄上的位置;平常拿刀的姿勢改 `CARRY`(太刀平常是左手拿著垂在身旁、刀尖朝地,揮砍時右手才握上來;垂下的姿勢改 `src/hero.js` 的 `HANG`,收到右腰的位置和動作改 `STOW`,收刀和拔刀的秒數改 `src/weapon.js` 的 `STOW`、`UNSTOW`),撐傘改 `SHADE`,大劍三連斬的速度改 `RATE`,砍中的時段改 `HITS`,水浪出現的時間和大小改 `WAVES`,技能的手臂動作改 `SWEEP`,身體前傾的時間和手的位置改 `LUNGE`。刀光顏色、寬度、時間改 `TRAIL`,動作時間改第一行常數,揮砍順序與方向改 `CUTS`。
-- `src/cars.js`:汽車的破壞。平常汽車是場景的一部分,走近時才拆成引擎蓋、車門、保險桿、輪子、玻璃、車燈等零件。各零件能承受幾刀改 `HOLD`,冒白煙、黑煙、散架的時機改 `STAGES`,凹陷深度上限改 `DEEP`。
+- `src/cars.js`:汽車與破壞。各零件能承受幾刀改 `HOLD`,整台車能承受多少改 `FULL`,冒煙和爆炸的百分比改 `STAGES`(`blast` 是爆炸),凹陷深度上限改 `DEEP`,車身顏色明暗改 `TONE`。爆炸的火、碎片和震波在 `src/wrecks.js` 的 `blast()`,震波範圍改 `BLAST`,燃燒秒數改 `FLAMES`。
+- `tools/car.py`:把 `othermodel/concept_car.glb` 減面、分成可拆的零件,輸出 `public/assets/car.glb`(執行 `blender -b -P tools/car.py`)。換別的車時要改檔案開頭的比例、輪軸位置和 `part_of()` 的分法。模型是 [Concept Car](https://sketchfab.com/3d-models/concept-car-fdc80c7005cd42cd935048a148fabfdc),作者 [Giimann](https://sketchfab.com/giimann),[CC BY 4.0](http://creativecommons.org/licenses/by/4.0/),已修改;公開作品時要保留標示(遊戲的大地圖 M 上也有)。
+- `tools/strip-cars.mjs`:重建整張地圖後執行一次,把 `structures.glb` 裡舊的汽車拿掉。
 - `src/debris.js`:掉落零件和碎片的物理(翻滾、摩擦、撞牆、被踢開)與數量上限 `LIMIT`。`src/smoke.js`:煙和灰塵,濃淡、大小、時間改 `PUFFS`,同時最多幾團改 `MOST`。`src/wrecks.js`:把以上串起來,同時冒煙的車數改 `SMOKING`。
 - 武器對車子的力道改 `src/weapons.js` 的 `force`,技能的倍率改 `src/weapon.js` 的 `BLOW`、`GREAT`。
+- `src/touch.js`、`src/touch.css`:手機和平板的搖桿、R 鍵與版面。轉視角的靈敏度改 `LOOK`,推多遠開始跑改 `RUN`。純觸控的裝置會用一半大小的水浪圖,而且不下載 Z、X 的特效圖,節省流量和記憶體。直式畫面的左右視野改 `src/follow.js` 的 `SIDES`。
 - `src/hits.js`、`src/sparks.js`:砍中判定(建築、車輛、樹幹、岩石、地面)與各材質的火花。
 - `src/vfx/`:刀光與粒子模組,取自 [img2threejs](https://github.com/img2threejs/img2threejs) 2.6.0(1f038f8),未修改,Apache-2.0,授權見 `src/vfx/LICENSE`。
 - `src/models/cleaver.js`:照圖片做的大刀,純程式碼建模,可在武器庫選用。開發時也能開 `http://localhost:5173/cleaver.html` 單獨觀看。形狀改檔案開頭的描點,單位是原圖像素。

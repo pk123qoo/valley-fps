@@ -7,6 +7,7 @@ import { People } from './people.js';
 import { Mirror } from './mirror.js';
 import { Ripples } from './ripples.js';
 import { Wrecks } from './wrecks.js';
+import { placeCars, Model } from './cars.js';
 
 const A = 'assets/';
 const FADE = new THREE.Vector2(46, 58);     // metres over which tree meshes cross-fade to impostors
@@ -25,11 +26,11 @@ export async function loadWorld(renderer) {
   const tile = (n, o) => tex(n, { repeat: true, ...o });
   const get = async (u, kind) => { const r = await fetch(A + u); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r[kind](); };
 
-  const [map, heights, veg, structures, T] = await Promise.all([
-    get('map.json', 'json'), get('height.bin', 'arrayBuffer'), gltf.loadAsync(A + 'vegetation.glb'), gltf.loadAsync(A + 'structures.glb'),
+  const [map, heights, veg, structures, car, T] = await Promise.all([
+    get('map.json', 'json'), get('height.bin', 'arrayBuffer'), gltf.loadAsync(A + 'vegetation.glb'), gltf.loadAsync(A + 'structures.glb'), gltf.loadAsync(A + 'car.glb'),
     (async () => {
       const jobs = {
-        macro: tex('macro'), light: tex('light_terrain'), splat: tex('splat', { srgb: false }), sky: tex('sky', { mips: false }), lightS: tex('light_structures', { flip: false }), lightC: tex('light_cars', { flip: false }), leaf2: tex('c_leaf2', { flip: false }),
+        macro: tex('macro'), light: tex('light_terrain'), splat: tex('splat', { srgb: false }), sky: tex('sky', { mips: false }), lightS: tex('light_structures', { flip: false }), leaf2: tex('c_leaf2', { flip: false }),
         grass: tile('t_grass'), forest: tile('t_forest'), rock: tile('t_rock'), dirt: tile('t_dirt'), noise: tile('m_noise', { srgb: false }), bark: tile('m_bark'),
         pine: tex('c_pine', { flip: false }), leaf: tex('c_leaf', { flip: false }), cGrass: tex('c_grass'), impostors: tex('c_impostors'),
         ...Object.fromEntries(['concrete', 'asphalt', 'plaster', 'brick', 'metal', 'steel', 'wood', 'cloth'].map(n => ['m_' + n, tile('m_' + n)])),
@@ -38,7 +39,7 @@ export async function loadWorld(renderer) {
     })(),
   ]);
 
-  const field = new HeightField(new Float32Array(heights), map.n, map.size);
+  const spots = placeCars(map), field = new HeightField(new Float32Array(heights), map.n, map.size);
   const heightTex = new THREE.DataTexture(field.data, map.n, map.n, THREE.RedFormat, THREE.FloatType); heightTex.needsUpdate = true;
   const sun = new THREE.Vector3(...map.sun);
   const U = {
@@ -66,7 +67,7 @@ export async function loadWorld(renderer) {
     const off = [...mirror.hide, ...panes, vehicles.group, ...casting.hide], was = off.map(o => o.visible), keep = FADE.clone(); for (const o of off) o.visible = false; FADE.set(300, 301); for (const f of updaters) f(cam);
     return () => { FADE.copy(keep); off.forEach((o, i) => { o.visible = was[i]; }); };
   }; casting.hide = [];
-  const wrecks = new Wrecks({ root, map, field, solids: structures.scene, vehicles, mirror, casting }, mat, T.lightC, T.noise);
+  const wrecks = new Wrecks({ root, map, field, solids: structures.scene, vehicles, mirror, casting }, mat, new Model(car.scene), spots, T.noise);
   return { root, field, map, dome, wrecks, solids: structures.scene, vehicles, people, mirror, ripples, casting, noise: T.noise, update(t, camera) { U.uTime.value = t; U.uEye.value.copy(camera.position); mirror.update(camera, t < 0); for (const f of updaters) f(camera); } };
 }
 
@@ -118,10 +119,10 @@ function buildWater(map, material) {
 /** Baked light only: MeshBasicMaterial ignores realtime lights, so the sun is not applied twice. */
 function buildStructures(scene, map, T, mat) {
   T.lightS.channel = 1;
+  const former = []; scene.traverse(o => { if (o.isMesh && o.material.name.startsWith('car_')) former.push(o); }); for (const o of former) o.removeFromParent();      // the cars are src/cars.js now
   scene.traverse(o => {
     if (!o.isMesh) return; const nm = o.userData.kind = o.material.name; o.matrixAutoUpdate = false;
     if (nm === 'window_glass') { o.material = mat(S.glossy, { uColor: new THREE.Vector3(.03, .04, .04), uF0: .09, uLightMap: null }, { transparent: true, depthWrite: false, side: THREE.DoubleSide, defines: { PANE: 1 } }); o.renderOrder = 11; return; }
-    const cm = map.carMats[nm]; if (cm) { o.material = mat(S.glossy, { uColor: new THREE.Vector3(...cm.color), uF0: cm.f0, uLightMap: T.lightC }); return; }
     const t = map.tints[o.material.name]; if (!t) throw new Error('unknown material ' + o.material.name);
     const m = new THREE.MeshBasicMaterial({ map: T[t.tex], color: new THREE.Color().setRGB(...t.color), lightMap: T.lightS, lightMapIntensity: 2 * Math.PI, side: THREE.DoubleSide });
     m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse += ${S.AMBIENT} * 1.6;\n#include <aomap_fragment>`); };
