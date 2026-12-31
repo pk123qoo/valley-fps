@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as S from './shaders.js';
 import { Ride, SPECS, besideOf } from './ride.js';
 import { Triangles } from './hits.js';
+import { LOOKS } from './device.js';
 
 const DIR = 'assets/vehicles/';
 /** Shown on the large map (M); the licence requires it. */
@@ -38,7 +39,7 @@ const solidOf = name => SOLID[Object.keys(SOLID).filter(k => name.includes(k)).p
 
 /** Names on screen, and where the rider's eyes are: forward of the middle, and up. */
 const RIDER = { scooter: { name: '速克達', eye: [-.30, 1.46] }, bicycle: { name: '腳踏車', eye: [-.26, 1.50] } };
-const FULL = [55, 62];      // metres: original models are drawn inside the first distance and dropped beyond the second
+const FULL = LOOKS.originals;      // metres: original models are drawn inside the first distance and dropped beyond the second
 const REACH = 2.1, TILE = 512, SOFT = 1.6;      // how close to get on; shadow map pixels per vehicle, blur in those pixels
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 const group = (p, ...kids) => { const g = new THREE.Group(); if (p) g.position.copy(p); if (kids.length) g.add(...kids); return g; };
@@ -136,7 +137,7 @@ export class Vehicles {
       this.say(!near ? '' : near.kind ? `按 E 騎${RIDER[near.kind].name}` : near.o.model.includes('damaged') ? '這台腳踏車壞了,不能騎' : '');
     }
     for (const q of this.list) if (q.rocking && q !== v) { q.rock(dt); q.pose(); this.drawShadow(q); }
-    const c = player.cam.position; for (const q of this.list) { const d = Math.hypot(q.x - c.x, q.z - c.z); if (q !== v) q.want = d < (q.want ? FULL[1] : FULL[0]); q.dress(); q.floor.visible = d < 160; }
+    const c = player.cam.position; for (const q of this.list) { const d = Math.hypot(q.x - c.x, q.z - c.z); if (q !== v) q.want = d < (q.want ? FULL[1] : FULL[0]); q.dress(); q.root.visible = q === v || d < LOOKS.far; q.floor.visible = d < Math.min(160, LOOKS.far); }
   }
 
   /** For the reflection in the water: stand-ins. Returns a function that puts things back. */

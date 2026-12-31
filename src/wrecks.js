@@ -3,10 +3,11 @@ import * as S from './shaders.js';
 import { findCars, STAGES, AXLE, PAINT } from './cars.js';
 import { Debris, Ground, LIMIT } from './debris.js';
 import { Smoke } from './smoke.js';
+import { LOOKS } from './device.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), any = (a, b) => a + Math.random() * (b - a), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const SMOKING = 2, SEEN = 90, BURNS = 75, FLAMES = 16, BLAST = 7.5;      // wrecks that smoke at once, how far away that is seen (metres), for how long (seconds) before it thins out; seconds of open fire after an explosion, and how far that reaches (metres)
-const CLOSE = 32;      // metres: cars nearer than this are drawn in full
+const CLOSE = LOOKS.car;      // metres: cars nearer than this are drawn in full
 const PLAIN = { bicycle: [.10, .28, .16, .12], scooter: [.70, .70, .68, .06], forklift: [.42, .06, .03, .06] };      // chips of the other vehicles
 
 /** Everything a weapon can wreck: the cars of the scene, and the parked vehicles, which are knocked over. */
@@ -25,7 +26,8 @@ export class Wrecks {
     const near = new THREE.BufferGeometry(); near.setAttribute('position', new THREE.BufferAttribute(model.place, 3)); near.setAttribute('normal', new THREE.BufferAttribute(model.normal, 3)); near.setAttribute('aCol', new THREE.BufferAttribute(model.paint, 4)); near.setIndex(new THREE.BufferAttribute(model.index, 1));
     this.herd = [near, model.far].map(g => { const m = new THREE.InstancedMesh(g, this.fixedMany, this.cars.length); m.frustumCulled = false; m.count = 0; this.group.add(m); return m; });
   }
-  herdOut(eye) { const n = [0, 0]; for (const c of this.cars) if (!c.awake) { const k = c.root.position.distanceTo(eye) < CLOSE ? 0 : 1; this.herd[k].setMatrixAt(n[k]++, c.root.matrixWorld); } this.herd.forEach((m, k) => { m.count = n[k]; m.visible = n[k] > 0; m.instanceMatrix.needsUpdate = true; }); }
+  /** Leaves out those far away and those behind the camera. look: where it looks. */
+  herdOut(eye, look) { const n = [0, 0], to = V(); for (const c of this.cars) { to.subVectors(c.root.position, eye); const d = to.length(), seen = d < LOOKS.far && (d < 7 || to.x * look.x + to.z * look.z > -4); if (c.awake) { c.root.visible = seen; continue; } if (!seen) continue; const k = d < CLOSE ? 0 : 1; this.herd[k].setMatrixAt(n[k]++, c.root.matrixWorld); } this.herd.forEach((m, k) => { m.count = n[k]; m.visible = n[k] > 0; m.instanceMatrix.needsUpdate = true; }); }
 
   /** Links to the player once there is one. */
   attach(player) {
@@ -99,11 +101,11 @@ export class Wrecks {
   /** Dust that a shaken car lets fall. */
   dirt(car, power) { for (let i = 0; i < Math.round(4 + 3 * power); i++) this.smoke.puff('dust', car.root.localToWorld(V(any(-2, 2), .1, any(-1, 1))), V(any(-.9, .9), any(.05, .35), any(-.9, .9)), .85 + .2 * power, .9); }
 
-  update(dt, eye) {
+  update(dt, eye, look) {
     const { player: p, cars, debris } = this; this.time += dt;
     for (const c of cars) c.update(dt); debris.update(dt, { x: p.pos.x, y: p.pos.y, z: p.pos.z, vx: p.vel.x, vz: p.vel.z });
     for (const b of debris.bodies) if (b.mesh && !b.dusty && !b.asleep && b.age > .05) { const y = this.ground.at(b.pos.x, b.pos.z, b.pos.y + .1); if (b.pos.y - b.r * .8 < y) { b.dusty = true; for (let i = 0; i < 2 + b.r * 2; i++) this.smoke.puff('dust', V(b.pos.x, y + .05, b.pos.z), V(any(-1, 1), any(.1, .5), any(-1, 1)), .5 + b.r * .5); } }
-    this.fume(dt, eye); this.burn(dt, eye); this.smoke.update(dt, eye); this.shadows(); this.herdOut(eye); this.shake *= Math.exp(-dt * 3.2);
+    this.fume(dt, eye); this.burn(dt, eye); this.smoke.update(dt, eye); this.shadows(); this.herdOut(eye, look); this.shake *= Math.exp(-dt * 3.2);
     if (this.flashing > 0) { this.flashing -= dt; this.flash.visible = this.flashing > 0; this.flash.material.uniforms.uPower.value = 1.5 * Math.max(0, this.flashing / .3) ** 2; }
     if (this.gaugeTime > 0 && (this.gaugeTime -= dt) <= 0) this.gauge.hidden = true;
   }

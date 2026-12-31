@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import * as S from './shaders.js';
+import { LOOKS } from './device.js';
 
 // Smoke and dust: soft puffs that face the camera, all in one draw. The sun lights them from its side; they fade towards the ground instead of being cut by it.
-const MOST = 110, WIND = [.38, .16];      // puffs at once; metres per second along x and z
+const MOST = Math.round(110 * LOOKS.some), WIND = [.38, .16];      // puffs at once; metres per second along x and z
 const any = (a, b) => a + Math.random() * (b - a);
 /** tone: colour; size: metres at first and at the end; life: seconds; rise: upward pull; thick: how much it hides. */
 export const PUFFS = {

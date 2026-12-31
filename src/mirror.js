@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { LOOKS } from './device.js';
 
-const SCALE = .5, GUARD = 1.12, FAR = 150, SINK = .06;      // resolution against the screen; extra field of view for ripples; metres to the last reflection; metres the cut lies below the surface
+const [SCALE, EVERY] = LOOKS.mirror, GUARD = 1.12, FAR = 150, SINK = .06;      // resolution against the screen, and drawn every so many frames; extra field of view for ripples; metres to the last reflection; metres the cut lies below the surface
 /** Metres over which trees in the reflection turn into flat pictures: sooner than in the main view, as ripples hide it. */
 const TREES = [26, 34];
 
@@ -19,7 +20,7 @@ export class Mirror {
   }
 
   update(camera, force) {
-    camera.updateMatrixWorld(); this.drawn = force || this.seen(camera); this.uniforms.uMirrorFar.value = this.drawn ? FAR : .01; if (!this.drawn) return;      // from under water: no mirror image, rather than an old one
+    camera.updateMatrixWorld(); this.drawn = force || this.seen(camera); this.uniforms.uMirrorFar.value = this.drawn ? FAR : .01; if (!this.drawn) { this.count = 0; return; } if (!force && (this.count = (this.count || 0) + 1) % EVERY) return;      // from under water: no mirror image, rather than an old one
     const { renderer: r, cam, target, level, size } = this; r.getDrawingBufferSize(size).multiplyScalar(SCALE).round(); if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
     // Mirrored position, line of sight and up; a real camera again, so faces keep their winding
     const flip = v => { v.y = -v.y; return v; }; cam.position.copy(camera.position); cam.position.y = 2 * level - cam.position.y;

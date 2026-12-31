@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import * as S from './shaders.js';
 import { Walker } from './walker.js';
+import { LOOKS } from './device.js';
 import { groundPatch, aimSun } from './vehicles.js';
 
-const DIR = 'assets/people/', SEEN = [95, 110], TILE = 512, SOFT = 1.6;      // metres: loaded and drawn inside the first, dropped beyond the second; shadow map pixels per person, blur in those pixels
+const DIR = 'assets/people/', SEEN = LOOKS.people, TILE = 512, SOFT = 1.6;      // metres: loaded and drawn inside the first, dropped beyond the second; shadow map pixels per person, blur in those pixels
 
 /** Who is about. round: points x, z, how long to stay there (seconds) and what to look at meanwhile (x, z). Clips come from clips.json. */
 export const PEOPLE = [

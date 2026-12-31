@@ -4,11 +4,15 @@
 .touch .stick i { position: absolute; inset: 28%; border-radius: 50%; background: rgba(255, 255, 255, .72); box-shadow: 0 2px 10px rgba(0, 0, 0, .35); pointer-events: none; }
 .touch .stick.run { border-color: #5cdfe0; }
 .touch .stick.run i { background: #aef3f4; }
-.touch .skill { position: absolute; right: calc(26px + env(safe-area-inset-right)); bottom: calc(38px + env(safe-area-inset-bottom)); width: clamp(76px, 21vmin, 106px); aspect-ratio: 1; padding: 0; border-radius: 50%; border: 2px solid #5cdfe0; background: radial-gradient(circle at 50% 35%, rgba(60, 150, 180, .72), rgba(10, 34, 52, .78)); color: #fff; font: 700 clamp(30px, 8.5vmin, 42px)/1 system-ui, sans-serif; touch-action: none; transition: transform .08s, opacity .15s; }
-.touch .skill:active { transform: scale(.92); }
+.touch button { position: absolute; padding: 0; aspect-ratio: 1; border-radius: 50%; border: 2px solid; color: #fff; touch-action: none; transition: transform .08s, opacity .15s; }
+.touch button:active { transform: scale(.92); }
+.touch button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.touch { --cut: clamp(84px, 23vmin, 116px); --skill: clamp(62px, 17vmin, 86px); --right: calc(22px + env(safe-area-inset-right)); --low: calc(26px + env(safe-area-inset-bottom)); }
+.touch .cut { right: var(--right); bottom: var(--low); width: var(--cut); border-color: rgba(255, 255, 255, .62); background: radial-gradient(circle at 50% 35%, rgba(120, 128, 138, .66), rgba(18, 24, 32, .76)); }
+.touch .cut svg { width: 54%; height: 54%; display: block; margin: auto; }
+.touch .skill { right: calc(var(--right) + var(--cut) * .66); bottom: calc(var(--low) + var(--cut) * .84); width: var(--skill); border-color: #5cdfe0; background: radial-gradient(circle at 50% 35%, rgba(60, 150, 180, .72), rgba(10, 34, 52, .78)); font: 700 clamp(25px, 7vmin, 36px)/1 system-ui, sans-serif; }
 .touch .skill.off { opacity: .42; }
-.touch .skill:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-/* The corner at the bottom right belongs to the button now, and nothing can be answered with a key */
+/* The corner at the bottom right belongs to the buttons now, and nothing can be answered with a key */
 .by-touch .minimap { top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); bottom: auto; }
 .by-touch .ride-hint { display: none; }
 .by-touch .damage { left: calc(14px + env(safe-area-inset-left)); top: calc(14px + env(safe-area-inset-top)); transform: none; box-sizing: border-box; width: min(260px, 60vw); }

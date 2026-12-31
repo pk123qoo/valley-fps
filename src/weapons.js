@@ -4,6 +4,7 @@ import { createCleaver } from './models/cleaver.js';
 import { createUmbrella } from './models/umbrella.js';
 import { lit } from './models/lit.js';
 import { foldable } from './models/fold.js';
+import { LOOKS } from './device.js';
 
 /**
  * Every weapon the player can choose; the arsenal lists them in this order.
@@ -26,7 +27,7 @@ export const WEAPONS = [
 const node = (root, name) => { const o = root.getObjectByName(name); return o && root.worldToLocal(o.getWorldPosition(new THREE.Vector3())); };
 
 /** Loads all weapons as { info, root, base, tip, belly, box, folds }, positions in the frame of root. folds: the meshes that move when it opens and closes, if it can. */
-export const loadWeapons = () => Promise.all(WEAPONS.map(async info => {
+export const loadWeapons = () => Promise.all(WEAPONS.slice(0, LOOKS.arms).map(async info => {
   const model = await info.load(), root = new THREE.Group(); root.name = info.id; model.scale.setScalar(info.scale); root.add(model); root.updateMatrixWorld(true);
   const base = node(root, 'blade_base'), tip = node(root, 'blade_tip'), box = new THREE.Box3().setFromObject(root, true);
   return { info, root, base, tip, belly: node(root, 'blade_belly'), box, folds: model.userData.folds };

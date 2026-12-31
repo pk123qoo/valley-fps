@@ -8,14 +8,15 @@ import { Mirror } from './mirror.js';
 import { Ripples } from './ripples.js';
 import { Wrecks } from './wrecks.js';
 import { placeCars, Model } from './cars.js';
+import { LOOKS } from './device.js';
 
 const A = 'assets/';
-const FADE = new THREE.Vector2(46, 58);     // metres over which tree meshes cross-fade to impostors
+const FADE = new THREE.Vector2(...LOOKS.fade);     // metres over which tree meshes cross-fade to impostors
 const HORIZON = new THREE.Vector3(0.60, 0.69, 0.78);
 
 export async function loadWorld(renderer) {
   const texLoader = new THREE.TextureLoader(), gltf = new GLTFLoader();
-  const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  const aniso = Math.min(LOOKS.sharp, renderer.capabilities.getMaxAnisotropy());
   const tex = async (name, { srgb = true, repeat = false, flip = true, mips = true } = {}) => {
     const t = await texLoader.loadAsync(`${A}${name}.webp`);
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = flip; t.anisotropy = aniso;
@@ -68,6 +69,7 @@ export async function loadWorld(renderer) {
     return () => { FADE.copy(keep); off.forEach((o, i) => { o.visible = was[i]; }); };
   }; casting.hide = [];
   const wrecks = new Wrecks({ root, map, field, solids: structures.scene, vehicles, mirror, casting }, mat, new Model(car.scene), spots, T.noise);
+  if (!LOOKS.beams) mirror.hide.push(vehicles.group, wrecks.group);      // phones: no cars in the water
   return { root, field, map, dome, wrecks, solids: structures.scene, vehicles, people, mirror, ripples, casting, noise: T.noise, update(t, camera) { U.uTime.value = t; U.uEye.value.copy(camera.position); mirror.update(camera, t < 0); for (const f of updaters) f(camera); } };
 }
 
@@ -90,7 +92,7 @@ function buildTerrain(field, material, updaters) {
     const pos = new THREE.BufferAttribute(p, 3), make = ix => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setIndex(ix); g.computeBoundingSphere(); return g; };
     const g1 = make(near), g2 = make(far), m = new THREE.Mesh(g2, material); m.matrixAutoUpdate = false; group.add(m); chunks.push({ m, g1, g2, x: x0 + C / 2, z: z0 + C / 2 });
   }
-  updaters.push(cam => { for (const c of chunks) c.m.geometry = Math.hypot(c.x - cam.position.x, c.z - cam.position.z) < 85 ? c.g1 : c.g2; });
+  updaters.push(cam => { for (const c of chunks) c.m.geometry = Math.hypot(c.x - cam.position.x, c.z - cam.position.z) < LOOKS.ground ? c.g1 : c.g2; });
   return group;
 }
 
@@ -149,7 +151,7 @@ function buildPlants(scene, map, T, mat, updaters) {
   const parts = name => { const o = scene.getObjectByName(name), out = []; o.traverse(m => { if (m.isMesh) out.push([m.geometry, name.startsWith('bush') ? bushMat : plantMats[m.material.name]]); }); return out; };
   const sets = [
     { d: map.trees, pools: [0, 1, 2, 3].map(k => pool(parts('tree' + k), 700, 'iYaw', 'tree' + k)), get max() { return FADE.y; }, cy: 7, r: 9.5 },
-    { d: map.rocks, pools: [0, 1, 2].map(k => pool(parts('rock' + k), 200, 'iYaw', 'rock' + k)), max: 260, cy: 0, r: 1.5 },
+    { d: map.rocks, pools: [0, 1, 2].map(k => pool(parts('rock' + k), 200, 'iYaw', 'rock' + k)), max: LOOKS.stones, cy: 0, r: 1.5 },
     { d: map.bushes, pools: [pool(parts('bush0'), 400, 'iYaw', 'bush')], max: 95, cy: .5, r: 1.5 },
   ];
   const quad = new THREE.BufferGeometry(); quad.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); quad.setIndex([0, 1, 2, 0, 2, 3]);
@@ -179,7 +181,7 @@ function buildGrass(map, T, mat) {
     }
   }
   const mask = new THREE.DataTexture(px, R, R, THREE.RedFormat); mask.unpackAlignment = 1; mask.needsUpdate = true;
-  const G = 88, step = .58, cells = new Float32Array(G * G * 2); for (let i = 0; i < G * G; i++) { cells[i * 2] = i % G; cells[i * 2 + 1] = (i / G) | 0; }
+  const G = LOOKS.grass, step = .58, cells = new Float32Array(G * G * 2); for (let i = 0; i < G * G; i++) { cells[i * 2] = i % G; cells[i * 2 + 1] = (i / G) | 0; }
   const g = new THREE.InstancedBufferGeometry(), p = [], uv = [], idx = [];
   for (let q = 0; q < 2; q++) { p.push(-.5, 0, q, .5, 0, q, .5, 1, q, -.5, 1, q); uv.push(0, 0, 1, 0, 1, 1, 0, 1); const b = q * 4; idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('iCell', new THREE.InstancedBufferAttribute(cells, 2)); g.setIndex(idx); g.instanceCount = G * G;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LOOKS } from './device.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // A Mixamo character driven by code instead of clips: every frame it is told where hips, hands and feet have to be, and bends its joints to get there. Metres, in the frame of the figure: right +X, up +Y, ahead -Z.
@@ -20,7 +21,7 @@ export function bend(a, b, l1, l2, pole) {
 
 export class Body {
   static async load() {
-    const maps = new THREE.TextureLoader(), [gltf, ...tex] = await Promise.all([new GLTFLoader().loadAsync('assets/hero.glb'), ...['color', 'normal', 'orm'].map(async (n, i) => { const t = await maps.loadAsync(`assets/hero-${n}.webp`); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = i ? THREE.NoColorSpace : THREE.SRGBColorSpace; return t; })]); return new Body(gltf.scene, tex);
+    const maps = new THREE.TextureLoader(), [gltf, ...tex] = await Promise.all([new GLTFLoader().loadAsync('assets/hero.glb'), ...['color', 'normal', 'orm'].map(async (n, i) => { const t = await maps.loadAsync(`assets/hero-${n}.webp`); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = LOOKS.sharp * 2; t.colorSpace = i ? THREE.NoColorSpace : THREE.SRGBColorSpace; return t; })]); return new Body(gltf.scene, tex);
   }
 
   constructor(scene, [uMap, uNormal, uOrm]) {

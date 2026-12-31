@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PHONE } from './touch.js';
+import { PHONE } from './device.js';
 
 // Skill effect: a sheet of pictures made with slashfx (tools/slashfx/make.mjs), seen from behind the figure and above, and also from its right, front and left; the one nearest to the camera is shown.
 // It stands around the figure and faces the camera; the half behind the figure is hidden by it. It is shown mirrored: tools/slashfx/spin.toml runs from right to left, the skill from left to right. 
@@ -27,13 +27,10 @@ const FRAGMENT = `uniform vec3 uAt, uUp; uniform sampler2D uSheet; uniform vec2 
 /** The effects: size around the figure against its path in tools/slashfx; twin: the picture and its mirror image together, one for each side; plain: not mirrored; near: keep all of it near the figure; edge, smoke: instead of EDGE, SMOKE; colour, power: of the light. */
 export const EFFECTS = { skill: { size: .72 }, dash: { size: 1, twin: true }, water1: { size: .75, plain: true, near: true, edge: .12, smoke: 1, colour: '#5cdfe0', power: 4 }, water2: { size: .75, near: true, edge: .12, smoke: 1, colour: '#5cdfe0', power: 4 }, water3: { size: .75, plain: true, near: true, edge: .08, smoke: 1, colour: '#5cdfe0', power: 4 } };
 
-/** Phones: half the size, a quarter of the memory. */
-const half = async full => { const b = await createImageBitmap(full, { resizeWidth: full.width >> 1, resizeHeight: full.height >> 1, resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); full.close(); return b; };
-
 export class Skill {
   static async load(renderer, scene, name) {
     const loader = new THREE.ImageBitmapLoader().setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' });      // the browser must not touch the colours of parts that shine without covering
-    const [info, ...images] = await Promise.all([fetch(`assets/${name}.json`).then(r => r.json()), ...[0, 1, 2, 3].map(i => !PHONE ? loader.loadAsync(`assets/${name}${i}.png`) : /^water/.test(name) ? loader.loadAsync(`assets/${name}${i}.png`).then(half) : createImageBitmap(new ImageData(1, 1)))]); return new Skill(renderer, scene, info, images, EFFECTS[name]);
+    const [info, ...images] = await Promise.all([fetch(`assets/${name}.json`).then(r => r.json()), ...[0, 1, 2, 3].map(i => !PHONE ? loader.loadAsync(`assets/${name}${i}.png`) : /^water/.test(name) ? loader.loadAsync(`assets/${name}${i}-small.webp`) : createImageBitmap(new ImageData(1, 1)))]); return new Skill(renderer, scene, info, images, EFFECTS[name]);
   }
 
   constructor(renderer, scene, info, images, kind) {

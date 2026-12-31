@@ -3,6 +3,7 @@ import { Body, level, PALM } from './body.js';
 import { Moves, blend, HIPS as HIPS_AT, FEET, KNEES, WRIST, ELBOW, PELVIS, CHEST, HEAD, SOLES, TOES } from './moves.js';
 import * as S from './shaders.js';
 import { STOWED } from './weapon.js';
+import { LOOKS } from './device.js';
 import { groundPatch, aimSun } from './vehicles.js';
 
 // The player's figure: a Mixamo character (src/body.js). Standing, walking, running, jumping and the great slash come from motion clips (src/moves.js); cuts, skills, crouching and riding from code. Metres; it stands on the origin and faces -Z.
@@ -22,7 +23,7 @@ export class Hero {
   constructor(renderer, world, player, body, moves) {
     const { vehicles: cars, map, field } = world; Object.assign(this, { renderer, player, map, field, cars, moves, guard: 0, landed: Infinity, yaw: player.yaw, phase: 0, gait: 0, air: 0, back: 0, twist: 0, i: 0, r: 1.35, mid: .95, toSun: new THREE.Matrix4(), time: 0 });
     this.eye = new THREE.PerspectiveCamera(); this.eye.rotation.order = 'YXZ'; const root = this.root = new THREE.Group(); root.name = 'hero'; world.root.add(root);
-    const target = this.target = new THREE.WebGLRenderTarget(1024, 1024, { depthTexture: new THREE.DepthTexture(1024, 1024, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), shade = { uShade: target.depthTexture, uTexel: 1.6 / 1024 };
+    const target = this.target = new THREE.WebGLRenderTarget(LOOKS.shadow, LOOKS.shadow, { depthTexture: new THREE.DepthTexture(LOOKS.shadow, LOOKS.shadow, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), shade = { uShade: target.depthTexture, uTexel: 1.6 / LOOKS.shadow };
     this.all = { sun: cars.sun, side: cars.side, high: cars.high, cols: 1, shade, mat: cars.mat, group: world.root };
     this.material = cars.mat(S.vehicle, { ...shade, uToSun: this.toSun, uBias: .012, uOpen: 0, ...body.maps }, { side: THREE.DoubleSide });
     this.body = body; body.dress(this.material); root.add(body.root); for (const t of Object.values(body.maps)) renderer.initTexture(t);

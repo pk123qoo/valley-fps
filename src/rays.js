@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LOOKS } from './device.js';
 
 const SPAN = 76, CELLS = 2048, MOVE = 6, FAR = 44, STEPS = 11, SCALE = .36;      // metres around the camera in which the sun's shadows are known, and their grid; metres walked before they are drawn again; metres to the last beam; samples per line of sight; resolution against the screen
 const BRIGHT = 1.1, INDOORS = 3.6, THIN = 20;      // strength of the beams, and how much stronger under a roof, where only short stretches are seen; metres over which they fade to a third
@@ -10,7 +11,7 @@ const COLOR = 'vec3(1., .90, .66)', SCREEN = 'varying vec2 vUv; void main() { vU
  */
 export class Rays {
   constructor(renderer, world, camera) {
-    Object.assign(this, { renderer, world, camera, on: true, at: new THREE.Vector3(1e5, 0, 0), centre: new THREE.Vector3(), look: new THREE.Vector3(), size: new THREE.Vector2() }); const sun = this.sun = new THREE.Vector3(...world.map.sun).normalize(), plain = { depthTest: false, depthWrite: false, toneMapped: false, vertexShader: SCREEN };
+    Object.assign(this, { renderer, world, camera, on: LOOKS.beams, plain: !LOOKS.beams, at: new THREE.Vector3(1e5, 0, 0), centre: new THREE.Vector3(), look: new THREE.Vector3(), size: new THREE.Vector2() }); const sun = this.sun = new THREE.Vector3(...world.map.sun).normalize(), plain = { depthTest: false, depthWrite: false, toneMapped: false, vertexShader: SCREEN };
     this.shade = new THREE.WebGLRenderTarget(CELLS, CELLS, { depthTexture: new THREE.DepthTexture(CELLS, CELLS, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); const h = SPAN / 2; this.eye = new THREE.OrthographicCamera(-h, h, h, -h, -95, 95);
     this.view = new THREE.WebGLRenderTarget(4, 4, { samples: 4, colorSpace: THREE.SRGBColorSpace, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); this.view.isXRRenderTarget = true; this.view.texture.internalFormat = 'RGBA8';      // tells three to finish colours here just as it does on the screen, and to keep them as they are
     this.beams = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); this.soft = this.beams.clone();
@@ -62,9 +63,9 @@ export class Rays {
   /** Bring it to the screen, with so much of the beams. */
   close(amount) { this.finish.uniforms.uAmount.value = amount; this.pass(this.finish, null); }
 
-  /** Draw the scene with its beams on the screen. */
+  /** Draw the scene with its beams on the screen. plain: straight to the screen, whose own smoothing costs phones next to nothing. */
   render(scene, time) {
-    const { renderer: r, camera, beams } = this; this.open(); r.render(scene, camera); if (!this.on) { this.close(0); return; }
+    const { renderer: r, camera, beams } = this; if (this.plain) { r.setRenderTarget(null); r.render(scene, camera); return; } this.open(); r.render(scene, camera); if (!this.on) { this.close(0); return; }
     const u = this.march.uniforms; u.uBack.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert(); u.uTime.value = time; this.pass(this.march, beams); this.pass(this.blur, this.soft); this.close(1);
   }
 }
