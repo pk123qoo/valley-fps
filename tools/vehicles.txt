@@ -1,0 +1,7 @@
+vehicle_scooter_white_a01:8000:1024:p
+vehicle_bicycle_green_a01:5000:512:p
+vehicle_bicycle_pink_a01:5000:512:p
+vehicle_bicycle_damagedBlue_a01:4500:512:p
+vehicle_forklift_orange_a01:5000:512:p
+vehicle_forklift_red_b01:6000:1024:p
+vehicle_forklift_red_c01:7000:1024:p

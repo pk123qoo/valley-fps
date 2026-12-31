@@ -1,0 +1,12 @@
+node_modules/
+dist/
+tools/blender/work/
+tools/blender/__pycache__/
+
+# Raw downloaded assets and personal files: not needed by the game, not for a public repo
+Bestiary*/
+peoplemodel/
+/Start Walking.fbx
+.claude/
+/GitHub工具整理.md
+/tools/blender/umbrella.blend

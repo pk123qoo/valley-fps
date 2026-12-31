@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>傘槍模型</title>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: radial-gradient(75% 26% at 50% 97%, #26595b, #26595b00), radial-gradient(90% 60% at 50% 55%, #021722, #01050b); font: 15px system-ui, "Microsoft JhengHei", sans-serif; }
+canvas { display: block; touch-action: none; }
+nav { position: fixed; left: 16px; bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; color: #cfe3e6; }
+button { font: inherit; padding: 8px 14px; border: 1px solid #4d8a8d; border-radius: 6px; background: #0c2a30; color: #e6f6f6; cursor: pointer; }
+button:hover { background: #14404a; } button[aria-pressed=true] { background: #1d6b70; border-color: #1df2dc; } button:focus-visible { outline: 2px solid #1df2dc; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<nav><button id="code">程式版</button><button id="blender">Blender 版</button><button id="fold">開傘</button><button id="front">照片角度</button><span>拖曳旋轉，滾輪縮放</span></nav>
+<script type="module" src="/src/models/umbrella-view.js"></script>
+</body>
+</html>
