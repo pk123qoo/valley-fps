@@ -29,14 +29,15 @@ export const EFFECTS = { skill: { size: .72 }, dash: { size: 1, twin: true }, wa
 
 const sheet = (renderer, image) => { const map = new THREE.Texture(image); map.flipY = false; map.generateMipmaps = false; map.minFilter = THREE.LinearFilter; map.needsUpdate = true; renderer.initTexture(map); return map; };
 
-/** Phones start without these pictures: they come while the game already runs, first those for a camera behind the figure. */
-export async function catchUp(skills) { for (const i of [0, 1, 3, 2]) for (const s of skills) if (s.later) { try { await s.later(i); } catch (e) { console.warn('skill picture', e); } await new Promise(r => setTimeout(r, 60)); } }
+const loader = new THREE.ImageBitmapLoader().setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' });      // the browser must not touch the colours of parts that shine without covering
+const blank = () => createImageBitmap(new ImageData(1, 1)), wait = ms => new Promise(r => setTimeout(r, ms)); let ahead;
+/** Phones: only the R skill can be used, and only seen from behind (Weapon.aim), so one picture for each of its cuts is enough. They are fetched once, as early as possible; a lost one is tried again, and must not keep the game from starting. */
+export const fetchSmall = () => ahead ||= Object.fromEntries((PHONE ? ['water1', 'water2', 'water3'] : []).map(n => { const get = () => loader.loadAsync(`assets/${n}0-small.webp`); return [n, get().catch(() => wait(800).then(get)).catch(e => { console.warn('skill picture', e); return blank(); })]; }));
 
 export class Skill {
   static async load(renderer, scene, name) {
-    const loader = new THREE.ImageBitmapLoader().setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' });      // the browser must not touch the colours of parts that shine without covering
-    const [info, ...images] = await Promise.all([fetch(`assets/${name}.json`).then(r => r.json()), ...[0, 1, 2, 3].map(i => !PHONE ? loader.loadAsync(`assets/${name}${i}.png`) : createImageBitmap(new ImageData(1, 1)))]), skill = new Skill(renderer, scene, info, images, EFFECTS[name]);
-    if (PHONE && /^water/.test(name)) skill.later = async i => { const old = skill.maps[i], map = skill.maps[i] = sheet(renderer, await loader.loadAsync(`assets/${name}${i}-small.webp`)); for (const k of ['uSheet', 'uOther']) if (skill.uniforms[k].value === old) skill.uniforms[k].value = map; old.dispose(); }; return skill;
+    const [info, ...images] = await Promise.all([fetch(`assets/${name}.json`).then(r => r.json()), ...[0, 1, 2, 3].map(i => !PHONE ? loader.loadAsync(`assets/${name}${i}.png`) : !i && fetchSmall()[name] || blank())]), skill = new Skill(renderer, scene, info, images, EFFECTS[name]);
+    return skill;
   }
 
   constructor(renderer, scene, info, images, kind) {

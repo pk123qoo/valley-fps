@@ -5,6 +5,7 @@ import { Sparks } from './sparks.js';
 import { loadWeapons } from './weapons.js';
 import { setFold, foldMark, gentle } from './models/fold.js';
 import { Skill } from './skill.js';
+import { PHONE } from './device.js';
 import { SKILL_VIEW, DASH_VIEW, SLASH_VIEW } from './follow.js';
 
 // One cut, in seconds: raise, strike, hold, return to rest
@@ -177,8 +178,8 @@ export class Weapon {
   get facing() { return this.eye.rotation.y; }
   loose() { return this.cut === DASH ? 0 : this.lunge(); }
 
-  /** Where the camera goes for a skill: the nearest of the four places its picture was made for. Returns the quarter turns from behind the figure. */
-  aim({ side }) { const quarter = Math.round((this.player.yaw - this.facing - side) / (Math.PI / 2)); this.round = this.facing + side + quarter * Math.PI / 2; return (quarter % 4 + 4) % 4; }
+  /** Where the camera goes for a skill: the nearest of the four places its picture was made for; on phones always behind the figure, the only picture they have. Returns the quarter turns from behind the figure. */
+  aim({ side }) { const quarter = PHONE ? 0 : Math.round((this.player.yaw - this.facing - side) / (Math.PI / 2)); this.round = this.facing + side + quarter * Math.PI / 2; return (quarter % 4 + 4) % 4; }
 
   /** A skill, for a weapon that has it; an umbrella would have to be closed. */
   cast(dash = false) {
